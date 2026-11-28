@@ -61,8 +61,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       final file = File(path);
       if (await file.exists()) await file.delete();
     }
-    final db = await widget.database.database;
-    await db.delete('downloads', where: 'file_id = ?', whereArgs: [item['file_id']]);
+    await widget.database.deleteDownload(item['file_id']! as String);
     await _load();
   }
 
