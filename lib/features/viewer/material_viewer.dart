@@ -79,7 +79,10 @@ class _MaterialViewerState extends State<MaterialViewer> {
       final mime = (file['mime_type'] ?? '').toString().toLowerCase();
       final name = (file['original_name'] ?? file['name'] ?? file['display_name'] ?? '').toString().toLowerCase();
       if (mime.contains('pdf') || name.endsWith('.pdf')) {
-        _pdfController = PdfControllerPinch(document: PdfDocument.openFile(path));
+        final resourceId = widget.song['resource_id']?.toString();
+        final fileId = (file['file_id'] ?? file['id']).toString();
+        final page = resourceId == null ? null : await widget.database.readPage(userKey: widget.database.ownerKey, resourceId: resourceId, fileId: fileId);
+        _pdfController = PdfControllerPinch(document: PdfDocument.openFile(path), initialPage: page ?? 1);
       } else if (mime.startsWith('audio/') || file['purpose'] == 'audio' || RegExp(r'\\.(mp3|m4a|aac|wav|ogg|flac)$').hasMatch(name)) {
         await _audio.setFilePath(path);
       } else if (mime.startsWith('video/') || file['purpose'] == 'video' || RegExp(r'\\.(mp4|mov|m4v|webm)$').hasMatch(name)) {
@@ -117,7 +120,7 @@ class _MaterialViewerState extends State<MaterialViewer> {
     if (_message != null && _pdfController == null && _videoController == null) {
       return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_message!, textAlign: TextAlign.center)));
     }
-    if (_pdfController != null) return PdfViewPinch(controller: _pdfController!);
+    if (_pdfController != null) return PdfViewPinch(controller: _pdfController!, onPageChanged: (page) { final resourceId = widget.song['resource_id']?.toString(); final fileId = (_selected?['file_id'] ?? _selected?['id'])?.toString(); if (resourceId != null && fileId != null) { widget.database.saveReadingPosition(userKey: widget.database.ownerKey, resourceId: resourceId, fileId: fileId, page: page); } });
     if (_videoController != null) {
       return Center(child: AspectRatio(
         aspectRatio: _videoController!.value.aspectRatio,
