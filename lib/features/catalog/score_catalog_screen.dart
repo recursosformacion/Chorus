@@ -33,8 +33,10 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
     var response = initial;
     var data = CatalogSearchPayload.unwrap(response);
     var result = CatalogSearchPayload.asMap(data);
-    final searchId = result['search_id']?.toString();
-    final status = result['status']?.toString();
+    final searchId = (result['search_id'] ?? result['request_id'])?.toString();
+    final status = result['status']?.toString()?.toLowerCase();
+    const activeStatuses = {'queued', 'pending', 'processing', 'running'};
+    const completedStatuses = {'done', 'complete', 'completed'};
 
     if (status == 'error') {
       throw ChorusApiException(
@@ -42,7 +44,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
             .toString(),
       );
     }
-    if (searchId == null || searchId.isEmpty || status != 'running') {
+    if (searchId == null || searchId.isEmpty || !activeStatuses.contains(status)) {
       return response;
     }
 
@@ -53,20 +55,20 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
       );
       data = CatalogSearchPayload.unwrap(response);
       result = CatalogSearchPayload.asMap(data);
-      final currentStatus = result['status']?.toString();
+      final currentStatus = result['status']?.toString()?.toLowerCase();
       final rawProgress = result['progress'];
       onProgress(rawProgress is num
           ? rawProgress.toDouble().clamp(0, 100).toDouble()
           : null);
 
-      if (currentStatus == 'done') return response;
+      if (completedStatuses.contains(currentStatus)) return response;
       if (currentStatus == 'error') {
         throw ChorusApiException(
           (result['error'] ?? result['message'] ?? 'OSAP no pudo completar la búsqueda.')
               .toString(),
         );
       }
-      if (currentStatus != 'running') return response;
+      if (!activeStatuses.contains(currentStatus)) return response;
     }
     throw const ChorusApiException(
       'La búsqueda sigue en curso. Vuelve a intentarlo dentro de unos instantes.',
@@ -107,6 +109,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
           total: payload.total,
           page: payload.page,
           pageSize: payload.pageSize,
+          reportedTotalPages: payload.reportedTotalPages,
           status: payload.status,
           progress: payload.progress,
           searchId: payload.searchId,
