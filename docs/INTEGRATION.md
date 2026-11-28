@@ -22,7 +22,7 @@ La documentación/código host indica:
 - `POST /api/v1/auth/refresh` lee la cookie HttpOnly `chorus_refresh`; no se ha verificado un mecanismo de refresh por token en el cuerpo para clientes nativos.
 - El host expone handoff y flujo OIDC PKCE, pero el callback móvil y el esquema de deep links deben acordarse.
 
-Por tanto, el prototipo no guarda credenciales ni inventa un mecanismo de autenticación. La capa `api()` usa cookies same-origin y queda pendiente completar el proveedor de sesión móvil con el contrato final. No desplegar ni configurar CORS/orígenes hasta que el entorno responsable del host lo acuerde.
+La primera integración utiliza `POST /api/v1/auth/login` con email/contraseña, conserva el access token solo en memoria y deja el refresh token en la cookie HttpOnly gestionada por el host. Al iniciar, intenta `POST /api/v1/auth/refresh`; ante un 401 repite la petición una vez tras renovar. `POST /api/v1/auth/logout` cierra la sesión. No guarda contraseñas ni tokens en IndexedDB.\n\nLa opción más sencilla y segura de alojamiento es servir esta PWA bajo el mismo origen HTTPS que Chorus (por ejemplo, `/mobile/` en el virtual host de Chorus), manteniendo las llamadas `/api/v1/...` same-origin. No se presupone CORS ni se envían cookies de sesión entre dominios. El login social/OIDC con callback móvil y deep link queda pendiente; esta primera pantalla usa email/contraseña.
 
 ## Contratos de datos que debe confirmar el host
 
@@ -63,3 +63,4 @@ No se conectará a tablas ni se duplicará el catálogo OSAP. Falta identificar,
 ## Límites actuales del prototipo
 
 El shell responsive y el almacenamiento IndexedDB están preparados. La autenticación móvil, el contrato de archivos por canción, la descarga completa y el catálogo OSAP permanecen pendientes de validación contra el host. No se debe presentar el prototipo como integración terminada.
+\n\n## Estado de implementación del cliente\n\n- Inicio de sesión email/contraseña, refresh de sesión y cierre de sesión contra el runtime host.\n- Access token solo en memoria; refresh cookie HttpOnly same-origin.\n- Consulta de espacios → trabajos → items y metadatos de archivos.\n- Entrada offline disponible cuando ya existen espacios en caché local.\n- Descarga explícita de archivos de un trabajo desde la pantalla de visor.\n- Falta implementar el buscador OSAP en la pantalla móvil y validar los DTO de búsqueda/representaciones.\n- La asociación item → File queda bloqueada hasta que el host incluya `resource_id` en el DTO de archivos.\n
