@@ -100,6 +100,7 @@ class FileDownloadService {
     final temporaryPath = '$localPath.part';
     final temporaryFile = File(temporaryPath);
 
+    var renamed = false;
     try {
       await temporaryFile.writeAsBytes(response.bodyBytes, flush: true);
       final actualSize = await temporaryFile.length();
@@ -124,6 +125,7 @@ class FileDownloadService {
       final destination = File(localPath);
       if (await destination.exists()) await destination.delete();
       final saved = await temporaryFile.rename(localPath);
+      renamed = true;
       await database.saveDownload(
         fileId: fileId,
         spaceId: spaceId,
@@ -140,6 +142,10 @@ class FileDownloadService {
       return saved.path;
     } catch (_) {
       if (await temporaryFile.exists()) await temporaryFile.delete();
+      if (renamed) {
+        final incomplete = File(localPath);
+        if (await incomplete.exists()) await incomplete.delete();
+      }
       rethrow;
     }
   }
