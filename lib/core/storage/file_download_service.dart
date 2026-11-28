@@ -50,6 +50,8 @@ class FileDownloadService {
     required String spaceId,
     required String workId,
     required Map<String, dynamic> file,
+    String? spaceName,
+    String? workTitle,
   }) async {
     // The host's id is the preparation_work_files reference. Downloads need
     // the canonical File identifier exposed separately as file_id.
@@ -90,7 +92,7 @@ class FileDownloadService {
         _nonEmptyString(file['display_name']) ??
         _nonEmptyString(file['name']) ??
         'material-$fileId';
-    final extension = p.extension(name);
+    final extension = p.extension(p.basename(name));
     final support = await getApplicationSupportDirectory();
     final directory = Directory(p.join(support.path, 'chorus_downloads'));
     await directory.create(recursive: true);
@@ -118,7 +120,7 @@ class FileDownloadService {
         );
       }
 
-      final destination = File(localPath);
+      final actualSha256 = await sha256.bind(temporaryFile.openRead()).first;\n      final destination = File(localPath);
       if (await destination.exists()) await destination.delete();
       final saved = await temporaryFile.rename(localPath);
       await database.saveDownload(
@@ -128,9 +130,9 @@ class FileDownloadService {
         localPath: saved.path,
         mimeType: _nonEmptyString(file['mime_type']),
         sizeBytes: actualSize,
-        checksum: expectedSha256,
+        checksum: actualSha256.toString(),
         fileName: p.basename(name),
-        purpose: _nonEmptyString(file['purpose']),
+        purpose: _nonEmptyString(file['purpose']),\n        spaceName: spaceName,\n        workTitle: workTitle,
       );
       return saved.path;
     } catch (_) {
