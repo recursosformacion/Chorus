@@ -36,3 +36,8 @@ El DTO actual de archivos no incluye `resource_id`, mientras que los items sí i
 `flutter run --dart-define=CHORUS_API_BASE_URL=https://host-de-chorus`
 
 La URL por defecto usa el origen actual, útil para pruebas web; para Android/iOS debe indicarse explícitamente. La base actual usa Flutter 3.50.1 y el paquete oficial `material_ui` (la biblioteca Material se desacopló del SDK a partir de Flutter 3.50).
+
+
+## Visor adaptable
+
+El visor es común a ambos modos de entrada. En pantallas amplias (tablet y móvil apaisado) muestra una columna lateral con las canciones del trabajo y el visor multimedia en el panel principal. En pantallas estrechas mantiene el visor a pantalla completa y ofrece controles de canción anterior/siguiente en la barra superior. El selector horizontal de materiales permite alternar entre los archivos asociados al Resource actual. La posición de página PDF se guarda por cuenta, Resource y archivo.
