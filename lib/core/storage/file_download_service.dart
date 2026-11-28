@@ -52,6 +52,7 @@ class FileDownloadService {
     required Map<String, dynamic> file,
     String? spaceName,
     String? workTitle,
+    void Function(int receivedBytes, int? totalBytes)? onProgress,
   }) async {
     // The host's id is the preparation_work_files reference. Downloads need
     // the canonical File identifier exposed separately as file_id.
@@ -84,9 +85,8 @@ class FileDownloadService {
     final encodedSpace = Uri.encodeComponent(spaceId);
     final encodedWork = Uri.encodeComponent(workId);
     final encodedFile = Uri.encodeComponent(fileId);
-    final response = await api.getBytes(
-      '/api/v1/spaces/$encodedSpace/preparation-works/$encodedWork/files/$encodedFile/download',
-    );
+    final downloadPath =
+        '/api/v1/spaces/$encodedSpace/preparation-works/$encodedWork/files/$encodedFile/download';
 
     final name = _nonEmptyString(file['original_name']) ??
         _nonEmptyString(file['display_name']) ??
@@ -102,8 +102,17 @@ class FileDownloadService {
 
     var renamed = false;
     try {
-      await temporaryFile.writeAsBytes(response.bodyBytes, flush: true);
+      final receivedSize = await api.downloadToFile(
+        downloadPath,
+        temporaryFile,
+        onProgress: onProgress,
+      );
       final actualSize = await temporaryFile.length();
+      if (receivedSize != actualSize) {
+        throw const ChorusApiException(
+          'La transferencia del material quedó incompleta. Inténtalo de nuevo.',
+        );
+      }
       if (expectedSize != null && actualSize != expectedSize) {
         throw const ChorusApiException(
           'El tamaño recibido no coincide con el indicado por Chorus. '
