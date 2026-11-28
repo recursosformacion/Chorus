@@ -24,12 +24,16 @@ class LocalDatabase {
     });
     return _db!;
   }
-  Future<void> putJson(String key, Object? value) async => (await database).insert('cache', {'cache_key':'$_ownerKey:$key','json_value':jsonEncode(value),'updated_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> putJson(String key, Object? value) async {
+    await (await database).insert('cache', {'cache_key':'$_ownerKey:$key','json_value':jsonEncode(value),'updated_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
   Future<dynamic> getJson(String key) async {
     final rows = await (await database).query('cache', columns:['json_value'], where:'cache_key = ?', whereArgs:['$_ownerKey:$key'], limit:1);
     return rows.isEmpty ? null : jsonDecode(rows.first['json_value']! as String);
   }
-  Future<void> saveReadingPosition({required String userKey, required String resourceId, required String fileId, required int page}) async => (await database).insert('reading_positions', {'user_key':userKey,'resource_id':resourceId,'file_id':fileId,'page_number':page,'updated_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> saveReadingPosition({required String userKey, required String resourceId, required String fileId, required int page}) async {
+    await (await database).insert('reading_positions', {'user_key':userKey,'resource_id':resourceId,'file_id':fileId,'page_number':page,'updated_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
   Future<void> saveDownload({required String fileId, required String spaceId, required String workId, required String localPath, String? mimeType, required int sizeBytes, String? checksum}) async {
     await (await database).insert('downloads', {'user_key':_ownerKey,'file_id':fileId,'space_id':spaceId,'work_id':workId,'local_path':localPath,'mime_type':mimeType,'size_bytes':sizeBytes,'checksum':checksum,'downloaded_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
   }
