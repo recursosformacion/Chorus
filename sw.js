@@ -1,5 +1,5 @@
 const CACHE_NAME = "chorus-mobile-shell-v1";
-const SHELL = ["./", "./index.html", "./mobile.css", "./mobile.js", "./manifest.webmanifest"];
+const SHELL = ["./", "./index.html", "./mobile.css", "./mobile.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();
