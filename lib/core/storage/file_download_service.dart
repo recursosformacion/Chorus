@@ -120,7 +120,8 @@ class FileDownloadService {
         );
       }
 
-      final actualSha256 = await sha256.bind(temporaryFile.openRead()).first;\n      final destination = File(localPath);
+      final actualSha256 = await sha256.bind(temporaryFile.openRead()).first;
+      final destination = File(localPath);
       if (await destination.exists()) await destination.delete();
       final saved = await temporaryFile.rename(localPath);
       await database.saveDownload(
@@ -132,7 +133,9 @@ class FileDownloadService {
         sizeBytes: actualSize,
         checksum: actualSha256.toString(),
         fileName: p.basename(name),
-        purpose: _nonEmptyString(file['purpose']),\n        spaceName: spaceName,\n        workTitle: workTitle,
+        purpose: _nonEmptyString(file['purpose']),
+        spaceName: spaceName,
+        workTitle: workTitle,
       );
       return saved.path;
     } catch (_) {
