@@ -19,6 +19,14 @@ class LocalDatabase {
     return rows.isEmpty ? null : jsonDecode(rows.first['json_value']! as String);
   }
   Future<void> saveReadingPosition({required String userKey, required String resourceId, required String fileId, required int page}) async => (await database).insert('reading_positions', {'user_key':userKey,'resource_id':resourceId,'file_id':fileId,'page_number':page,'updated_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> saveDownload({required String fileId, required String spaceId, required String workId, required String localPath, String? mimeType, required int sizeBytes, String? checksum}) async {
+    await (await database).insert('downloads', {'file_id':fileId,'space_id':spaceId,'work_id':workId,'local_path':localPath,'mime_type':mimeType,'size_bytes':sizeBytes,'checksum':checksum,'downloaded_at':DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+  Future<Map<String, Object?>?> findDownload(String fileId) async {
+    final rows = await (await database).query('downloads', where:'file_id = ?', whereArgs:[fileId], limit:1);
+    return rows.isEmpty ? null : rows.first;
+  }
+  Future<int> removeWorkDownloads(String workId) async => (await database).delete('downloads', where:'work_id = ?', whereArgs:[workId]);
   Future<int?> readPage({required String userKey, required String resourceId, required String fileId}) async {
     final rows = await (await database).query('reading_positions', columns:['page_number'], where:'user_key = ? AND resource_id = ? AND file_id = ?', whereArgs:[userKey,resourceId,fileId], limit:1);
     return rows.isEmpty ? null : rows.first['page_number'] as int;
