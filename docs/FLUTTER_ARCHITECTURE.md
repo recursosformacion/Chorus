@@ -21,7 +21,7 @@ La aplicación móvil se desarrolla en Flutter para Android e iOS. El prototipo 
 
 ## Offline-first
 
-SQLite conserva metadatos y posición de lectura. Los binarios se guardarán en el directorio privado de la aplicación y se indexarán en SQLite. Las descargas serán explícitas por trabajo. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
+SQLite conserva metadatos y posición de lectura. Los binarios se guardan en el directorio privado de la aplicación y se indexan en SQLite. Las descargas son explícitas por trabajo. La caché y los archivos descargados quedan aislados por cuenta; al cerrar sesión se eliminan las copias locales para evitar que otro usuario del dispositivo acceda a ellas. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
 
 ## Sesión móvil: contrato pendiente
 
@@ -35,4 +35,4 @@ El DTO actual de archivos no incluye `resource_id`, mientras que los items sí i
 
 `flutter run --dart-define=CHORUS_API_BASE_URL=https://host-de-chorus`
 
-La URL por defecto usa el origen actual, útil para pruebas web; para Android/iOS debe indicarse explícitamente.
+La URL por defecto usa el origen actual, útil para pruebas web; para Android/iOS debe indicarse explícitamente. La base actual usa Flutter 3.50.1 y el paquete oficial `material_ui` (la biblioteca Material se desacopló del SDK a partir de Flutter 3.50).
