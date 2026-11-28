@@ -4,7 +4,7 @@
   const API_BASE = (window.CHORUS_MOBILE_CONFIG && window.CHORUS_MOBILE_CONFIG.apiBase || "").replace(/\/$/, "");
   const DB_NAME = "chorus-mobile";
   const DB_VERSION = 1;
-  const state = { screen: "home", mode: null, spaces: [], works: [], songs: [], files: [], space: null, work: null, songIndex: 0, activeFile: null, online: navigator.onLine };
+  const state = { screen: "login", accessToken: null, profile: null, mode: null, spaces: [], works: [], songs: [], files: [], space: null, work: null, songIndex: 0, activeFile: null, online: navigator.onLine };
   const $ = (id) => document.getElementById(id);
   let dbPromise;
 
@@ -37,19 +37,69 @@
   const readMetadata = async key => (await dbRequest("metadata", "readonly", s => s.get(key)))?.value;
   const getCachedFile = async id => dbRequest("files", "readonly", s => s.get(id));
 
-  async function api(path, options = {}) {
+  async function api(path, options = {}, retry = true) {
     if (!state.online) throw new Error("No hay conexión. Puedes abrir el contenido que ya esté descargado.");
-    const response = await fetch(API_BASE + path, {
-      ...options,
-      credentials: "include",
-      headers: { Accept: "application/json", ...(options.headers || {}) }
-    });
+    const headers = new Headers(options.headers || {});
+    headers.set("Accept", "application/json");
+    if (state.accessToken) headers.set("Authorization", "Bearer " + state.accessToken);
+    if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+    let response = await fetch(API_BASE + path, { ...options, credentials: "include", headers });
+    if (response.status === 401 && retry && path !== "/api/v1/auth/refresh" && path !== "/api/v1/auth/login") {
+      if (await refreshSession()) return api(path, options, false);
+    }
     if (!response.ok) {
       let detail = "Error de comunicación con Chorus (" + response.status + ").";
       try { const body = await response.json(); detail = body.detail || detail; } catch (_) {}
       throw new Error(detail);
     }
     return response;
+  }
+
+  async function refreshSession() {
+    try {
+      const response = await fetch(API_BASE + "/api/v1/auth/refresh", { method: "POST", credentials: "include" });
+      if (!response.ok) { state.accessToken = null; return false; }
+      const data = await response.json();
+      state.accessToken = data.access_token;
+      if (!state.accessToken || (data.onboarding && data.onboarding.required)) { state.accessToken = null; return false; }
+      return true;
+    } catch (_) { state.accessToken = null; return false; }
+  }
+
+  async function authenticate() {
+    if (!state.online || !await refreshSession()) { showScreen("login"); return; }
+    try {
+      const response = await api("/api/v1/auth/me", {}, false);
+      state.profile = await response.json();
+      showScreen("home");
+    } catch (_) { state.accessToken = null; showScreen("login"); }
+  }
+
+  async function login(event) {
+    event.preventDefault();
+    const button = $("login-submit"); button.disabled = true; button.textContent = "Entrando…";
+    $("login-message").textContent = "";
+    try {
+      const response = await fetch(API_BASE + "/api/v1/auth/login", {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ email: $("login-email").value.trim(), password: $("login-password").value })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "No se pudo iniciar sesión.");
+      if (data.onboarding && data.onboarding.required) throw new Error("Tu cuenta necesita completar el alta antes de utilizar Chorus.");
+      state.accessToken = data.access_token;
+      const me = await api("/api/v1/auth/me", {}, false);
+      state.profile = await me.json();
+      $("login-password").value = "";
+      showScreen("home");
+    } catch (error) { $("login-message").textContent = error.message; }
+    finally { button.disabled = false; button.textContent = "Entrar"; }
+  }
+
+  async function logout() {
+    try { await fetch(API_BASE + "/api/v1/auth/logout", { method: "POST", credentials: "include", headers: state.accessToken ? { Authorization: "Bearer " + state.accessToken } : {} }); } catch (_) {}
+    state.accessToken = null; state.profile = null; showScreen("login");
   }
 
   function showScreen(name) {
@@ -270,7 +320,9 @@
     } catch (error) { toast(error.message); }
   }
 
-  $("home-link").addEventListener("click", e => { e.preventDefault(); showScreen("home"); });
+  $("login-form").addEventListener("submit", login);
+  $("logout-button").addEventListener("click", logout);
+  $("home-link").addEventListener("click", e => { e.preventDefault(); showScreen(state.accessToken ? "home" : "login"); });
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
     if (button.dataset.mode === "concerts") openConcertMode();
     else { state.mode = "scores"; toast("El acceso al catálogo OSAP se conectará en la siguiente fase de integración."); }
@@ -286,12 +338,14 @@
   $("downloads-button").addEventListener("click", showDownloads);
   $("view-downloads").addEventListener("click", showDownloads);
   $("viewer-fullscreen").addEventListener("click", () => document.querySelector(".viewer-content").requestFullscreen?.());
+  $("download-work").addEventListener("click", downloadCurrentWork);
   $("previous-song").addEventListener("click", () => { if (state.songIndex > 0) openSong(state.songIndex - 1); });
   $("next-song").addEventListener("click", () => { if (state.songIndex < state.songs.length - 1) openSong(state.songIndex + 1); });
   window.addEventListener("online", updateConnection); window.addEventListener("offline", updateConnection);
   window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); window.deferredInstallPrompt = event; });
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
   updateConnection(); updateOfflineSummary();
+  if (state.online) authenticate(); else showScreen("login");
   // Expose download action from the viewer toolbar only when the file APIs are verified.
   $("viewer-position").title = "Para descargar un trabajo, usa la opción correspondiente cuando esté disponible.";
 })();
