@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../../core/network/chorus_api.dart';
 import '../../core/storage/local_database.dart';
 import '../catalog/score_catalog_screen.dart';
+import '../downloads/downloads_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.api, required this.database, required this.onLogout, required this.onPrepareConcerts});
@@ -48,42 +48,3 @@ class _ModeCard extends StatelessWidget {
   ]))));
 }
 
-class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({super.key, required this.database});
-  final LocalDatabase database;
-  @override
-  State<DownloadsScreen> createState() => _DownloadsScreenState();
-}
-
-class _DownloadsScreenState extends State<DownloadsScreen> {
-  List<Map<String, Object?>> _items = [];
-  bool _loading = true;
-  int get _bytes => _items.fold<int>(0, (sum, item) => sum + ((item['size_bytes'] as int?) ?? 0));
-  Future<void> _load() async {
-    final rows = await widget.database.listDownloads();
-    if (mounted) setState(() { _items = rows; _loading = false; });
-  }
-  Future<void> _remove(Map<String, Object?> item) async {
-    final path = item['local_path'] as String?;
-    if (path != null) { final file = File(path); if (await file.exists()) await file.delete(); }
-    await widget.database.deleteDownload(item['file_id']! as String);
-    await _load();
-  }
-  String _formatBytes(int bytes) => bytes < 1024 * 1024 ? '${(bytes / 1024).toStringAsFixed(0)} KB' : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  @override
-  void initState() { super.initState(); _load(); }
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Contenido descargado')),
-    body: _loading ? const Center(child: CircularProgressIndicator()) : Column(children: [
-      Padding(padding: const EdgeInsets.all(16), child: Card(child: ListTile(leading: const Icon(Icons.storage), title: const Text('Almacenamiento utilizado'), subtitle: Text('${_items.length} archivos guardados'), trailing: Text(_formatBytes(_bytes), style: Theme.of(context).textTheme.titleMedium)))),
-      Expanded(child: _items.isEmpty ? const Center(child: Text('Todavía no has descargado materiales.')) : ListView.separated(
-        itemCount: _items.length, separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final item = _items[index];
-          return ListTile(leading: const Icon(Icons.insert_drive_file_outlined), title: Text(item['file_id'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text('${_formatBytes((item['size_bytes'] as int?) ?? 0)} · Trabajo ${item['work_id']}'), trailing: IconButton(tooltip: 'Eliminar copia local', icon: const Icon(Icons.delete_outline), onPressed: () => _remove(item)));
-        },
-      )),
-    ]),
-  );
-}
