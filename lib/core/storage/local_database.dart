@@ -26,6 +26,7 @@ class LocalDatabase {
     final rows = await (await database).query('downloads', where:'file_id = ?', whereArgs:[fileId], limit:1);
     return rows.isEmpty ? null : rows.first;
   }
+  Future<List<Map<String, Object?>>> listDownloads() async => (await database).query('downloads', orderBy:'downloaded_at DESC');
   Future<int> removeWorkDownloads(String workId) async => (await database).delete('downloads', where:'work_id = ?', whereArgs:[workId]);
   Future<int?> readPage({required String userKey, required String resourceId, required String fileId}) async {
     final rows = await (await database).query('reading_positions', columns:['page_number'], where:'user_key = ? AND resource_id = ? AND file_id = ?', whereArgs:[userKey,resourceId,fileId], limit:1);
