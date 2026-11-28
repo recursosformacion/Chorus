@@ -13,7 +13,7 @@ Documento basado en la lectura del repositorio recursosformacion/ai_chorus. El h
 | Listar espacios | GET /api/v1/spaces |
 | Trabajos de un espacio | GET /api/v1/spaces/{space_id}/preparation-works |
 | Canciones/items | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items |
-| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |
+| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |\n| Descargar archivo del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download |
 | Buscar en catálogo OSAP | POST /api/v1/catalog/searches |
 | Consultar búsqueda | GET /api/v1/catalog/searches/{search_id} |
 | Consultar ficha de recurso OSAP | GET /api/v1/catalog/representations/{representation_id} |
@@ -46,7 +46,7 @@ Pendiente de acordar con el host:
 
 Los items identifican un Resource concreto, pero el DTO de archivos no devuelve la relación con ese Resource. La app no debe presentar todos los archivos del trabajo como si pertenecieran a cada canción.
 
-Cambio contractual solicitado al host: incluir resource_id (y preferiblemente work_id) en cada DTO de archivo. Mientras no exista, la app puede descargar el conjunto completo de archivos del trabajo, pero no atribuirlos individualmente a una canción.
+Cambios contractuales aún necesarios en el host: incluir resource_id en cada DTO de archivo y exponer sha256. La consulta SQL de listado ya une files con resources y selecciona sha256, pero el DTO final omite ambos campos. Mientras no exista resource_id, la app permite descargar archivos a nivel de trabajo, pero no atribuirlos individualmente a una canción. No se debe inferir esa relación mediante part_label o nombre.
 
 ## Catálogo OSAP y visor
 
@@ -61,7 +61,7 @@ El flujo de creación de borradores Chorus (POST /api/v1/drafts y POST /api/v1/d
 - SQLite conserva espacios, trabajos, items, metadatos de archivos y posiciones de lectura.
 - Los binarios se guardan en el directorio privado de la app y se indexan en SQLite, con metadatos de nombre, espacio, trabajo y propósito.
 - La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.\n- Antes de abrir una copia local, el cliente comprueba su existencia y contrasta `size_bytes` y `sha256` cuando están disponibles (hash SHA-256 calculado en streaming). Si no coincide, elimina la copia local y su registro para no presentar contenido corrupto como válido.
-- El gestor local y su índice SQLite están preparados para descargas explícitas por trabajo, pero la transferencia binaria queda bloqueada hasta confirmar el endpoint real del host. Eliminar una copia local nunca eliminará el material del servidor.
+- La pantalla de descarga permite seleccionar todos los archivos del trabajo o una selección parcial. La app usa el endpoint autenticado confirmado, guarda cada binario en el directorio privado del dispositivo y registra su copia en SQLite. Verifica tamaño y SHA-256 cuando el host los proporciona. El endpoint actual no soporta Range/resume; si se interrumpe una descarga, se descarta el temporal y se puede repetir desde el principio. Eliminar una copia local nunca elimina el material del servidor.
 - En la primera versión, las operaciones de gestión que modifican datos compartidos requieren conexión.
 - Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
 - En iOS no se presupone descarga fiable en segundo plano; la descarga inicial se realiza en primer plano.
