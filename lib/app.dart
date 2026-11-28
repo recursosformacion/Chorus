@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/network/chorus_api.dart';
 import 'core/storage/local_database.dart';
 import 'core/storage/session_store.dart';
