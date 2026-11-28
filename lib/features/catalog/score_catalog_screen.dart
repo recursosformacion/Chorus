@@ -17,7 +17,7 @@ class ScoreCatalogScreen extends StatefulWidget {
 class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   static const int _pageSize = 20;
   // Mantiene la sesión de catálogo al volver desde otras pantallas durante
-  // la vida del proceso. No persiste resultados de terceros en disco.
+  // la vida del proceso; los resultados recientes se guardan en la caché SQLite local.
   static String _rememberedQuery = '';
   static CatalogSearchPayload? _rememberedPayload;
   static final Set<String> _expandedWorks = <String>{};
@@ -87,7 +87,9 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
     var data = CatalogSearchPayload.unwrap(response);
     var result = CatalogSearchPayload.asMap(data);
     final searchId = (result['search_id'] ?? result['request_id'])?.toString();
-    final status = result['status'] == null ? null : result['status'].toString().toLowerCase();
+    final status = result['status'] == null
+        ? null
+        : result['status'].toString().toLowerCase();
     const activeStatuses = {'queued', 'pending', 'processing', 'running'};
     const completedStatuses = {'done', 'complete', 'completed'};
 
@@ -108,7 +110,9 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
       );
       data = CatalogSearchPayload.unwrap(response);
       result = CatalogSearchPayload.asMap(data);
-      final currentStatus = result['status'] == null ? null : result['status'].toString().toLowerCase();
+      final currentStatus = result['status'] == null
+          ? null
+          : result['status'].toString().toLowerCase();
       final rawProgress = result['progress'];
       onProgress(rawProgress is num
           ? rawProgress.toDouble().clamp(0, 100).toDouble()
