@@ -13,7 +13,8 @@ Documento basado en la lectura del repositorio recursosformacion/ai_chorus. El h
 | Listar espacios | GET /api/v1/spaces |
 | Trabajos de un espacio | GET /api/v1/spaces/{space_id}/preparation-works |
 | Canciones/items | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items |
-| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |\n| Descargar archivo del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download |
+| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |
+| Descargar archivo del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download |
 | Buscar en catálogo OSAP | POST /api/v1/catalog/searches |
 | Consultar búsqueda | GET /api/v1/catalog/searches/{search_id} |
 | Consultar ficha de recurso OSAP | GET /api/v1/catalog/representations/{representation_id} |
@@ -39,8 +40,8 @@ Pendiente de acordar con el host:
 1. Spaces: confirmar DTO exacto (el cliente usa provisionalmente id, name, space_type).
 2. Preparation works: confirmar DTO y campos de presentación.
 3. Items: confirmar identidad del item, work_id, resource_id y título estable.
-4. Files: el DTO identificado contiene id, file_id, purpose, name, original_name, display_name, mime_type, size_bytes, sha256 y part_label. No contiene resource_id.
-5. Descarga de archivos de Chorus: no se ha confirmado todavía el endpoint de descarga binaria. El host debe documentar la ruta real, si usa file_id o el identificador de referencia id, autenticación, soporte Range/resume, límites de tamaño y checksum.
+4. Files: el DTO actual devuelve id (referencia preparation_work_files), file_id (identificador canónico de File), purpose, name, original_name, display_name, mime_type, size_bytes y part_label. No devuelve resource_id ni sha256, aunque este último sí se selecciona en la consulta SQL previa al DTO.
+5. Descarga de archivos de Chorus: confirmada la ruta GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download. Requiere Authorization: Bearer y revalida el acceso al espacio, trabajo y sección del archivo. Devuelve binario con MIME y Content-Disposition. Se debe usar file_id, nunca id. La implementación actual no ofrece Range/resume.
 
 ### Bloqueo canción → archivo
 
@@ -60,7 +61,8 @@ El flujo de creación de borradores Chorus (POST /api/v1/drafts y POST /api/v1/d
 
 - SQLite conserva espacios, trabajos, items, metadatos de archivos y posiciones de lectura.
 - Los binarios se guardan en el directorio privado de la app y se indexan en SQLite, con metadatos de nombre, espacio, trabajo y propósito.
-- La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.\n- Antes de abrir una copia local, el cliente comprueba su existencia y contrasta `size_bytes` y `sha256` cuando están disponibles (hash SHA-256 calculado en streaming). Si no coincide, elimina la copia local y su registro para no presentar contenido corrupto como válido.
+- La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.
+- Antes de abrir una copia local, el cliente comprueba su existencia y contrasta `size_bytes` y `sha256` cuando están disponibles (hash SHA-256 calculado en streaming). Si no coincide, elimina la copia local y su registro para no presentar contenido corrupto como válido.
 - La pantalla de descarga permite seleccionar todos los archivos del trabajo o una selección parcial. La app usa el endpoint autenticado confirmado, guarda cada binario en el directorio privado del dispositivo y registra su copia en SQLite. Verifica tamaño y SHA-256 cuando el host los proporciona. El endpoint actual no soporta Range/resume; si se interrumpe una descarga, se descarta el temporal y se puede repetir desde el principio. Eliminar una copia local nunca elimina el material del servidor.
 - En la primera versión, las operaciones de gestión que modifican datos compartidos requieren conexión.
 - Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
