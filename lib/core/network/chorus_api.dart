@@ -28,6 +28,17 @@ class ChorusApi {
     headers['Content-Type'] = 'application/json';
     return _decode(await _client.post(_uri(path), headers: headers, body: jsonEncode(body)));
   }
+  Future<http.Response> getBytes(String path) async {
+    final response = await _client.get(_uri(path), headers: await _headers());
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      dynamic body;
+      try { body = jsonDecode(utf8.decode(response.bodyBytes)); } catch (_) {}
+      final message = body is Map ? (body['detail'] ?? 'Error ${response.statusCode}').toString() : 'No se ha podido descargar el archivo (${response.statusCode}).';
+      throw ChorusApiException(message, statusCode: response.statusCode);
+    }
+    return response;
+  }
+
   dynamic _decode(http.Response response) {
     dynamic body;
     try { body = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes)); }
