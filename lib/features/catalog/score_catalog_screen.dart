@@ -27,12 +27,14 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   bool _loading = false;
   String? _error;
   double? _progress;
+  List<String> _recentQueries = <String>[];
 
   @override
   void initState() {
     super.initState();
     _query.text = _rememberedQuery;
     _restoreSession();
+    _restoreRecentQueries();
   }
 
   Future<void> _restoreSession() async {
@@ -55,6 +57,31 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
     } catch (_) {
       // Una sesión local dañada no debe impedir consultar el catálogo.
     }
+  }
+
+  Future<void> _restoreRecentQueries() async {
+    try {
+      final saved = await widget.database.getJson('catalog.search.recent');
+      if (!mounted || saved is! List) return;
+      setState(() => _recentQueries = saved
+          .whereType<String>()
+          .where((value) => value.trim().isNotEmpty)
+          .take(8)
+          .toList());
+    } catch (_) {
+      // El historial es auxiliar; no bloquea la búsqueda.
+    }
+  }
+
+  Future<void> _persistRecentQuery(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return;
+    final updated = <String>[
+      normalized,
+      ..._recentQueries.where((value) => value.toLowerCase() != normalized.toLowerCase()),
+    ].take(8).toList();
+    if (mounted) setState(() => _recentQueries = updated);
+    await widget.database.putJson('catalog.search.recent', updated);
   }
 
   Future<void> _persistSession() async {
@@ -175,6 +202,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
         _progress = null;
       });
       await _persistSession();
+      await _persistRecentQuery(query);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -362,6 +390,22 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                         ),
                       ],
                     ),
+                    if (_recentQueries.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text('Búsquedas recientes', style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: _recentQueries.map((recent) => ActionChip(
+                          label: Text(recent, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onPressed: _loading ? null : () {
+                            _query.text = recent;
+                            _search();
+                          },
+                        )).toList(),
+                      ),
+                    ],
                   ],
                 ),
               ),
