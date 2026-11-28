@@ -14,7 +14,6 @@ Documento basado en la lectura del repositorio `recursosformacion/ai_chorus`. El
 | Trabajos de un espacio | `GET /api/v1/spaces/{space_id}/preparation-works` |
 | Canciones/items | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items` |
 | Archivos del trabajo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files` |
-| Descargar archivo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download` |
 
 Las rutas deben volver a comprobarse contra el host antes de una publicación móvil. La tabla refleja las rutas identificadas en el código consultado, no una garantía de que estén habilitadas en producción para clientes nativos.
 
@@ -36,7 +35,7 @@ Pendiente de acordar con el host:
 2. **Preparation works**: confirmar DTO y campos de presentación.
 3. **Items**: confirmar identidad del item, `work_id`, `resource_id` y título estable.
 4. **Files**: el DTO identificado contiene `id`, `file_id`, `purpose`, `name`, `original_name`, `display_name`, `mime_type`, `size_bytes`, `sha256` y `part_label`. No contiene `resource_id`.
-5. **Descarga**: confirmar si la ruta usa `file_id` o el identificador de referencia `id`, y confirmar Range/resume, límites de tamaño y checksum.
+5. **Descarga**: no se ha confirmado todavía el endpoint de descarga binaria. El host debe documentar la ruta real, si usa `file_id` o el identificador de referencia `id`, autenticación, soporte Range/resume, límites de tamaño y checksum.
 
 ### Bloqueo canción → archivo
 
@@ -48,7 +47,7 @@ Los items identifican un Resource concreto, pero el DTO de archivos no devuelve 
 
 - SQLite conserva espacios, trabajos, items, metadatos de archivos y posiciones de lectura.
 - Los binarios se guardan en el directorio privado de la app y se indexan en SQLite.
-- La descarga explícita se ofrece por trabajo; eliminar una copia local no elimina el material del servidor.
+- El gestor local y su índice SQLite están preparados para descargas explícitas por trabajo, pero la transferencia binaria queda bloqueada hasta confirmar el endpoint real del host. Eliminar una copia local nunca eliminará el material del servidor.
 - En la primera versión, las operaciones de gestión que modifican datos compartidos requieren conexión.
 - Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
 - En iOS no se presupone descarga fiable en segundo plano; la descarga inicial se realiza en primer plano.
