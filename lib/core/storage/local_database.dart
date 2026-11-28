@@ -44,7 +44,15 @@ class LocalDatabase {
   Future<List<Map<String, Object?>>> listDownloads() async => (await database).query('downloads', where:'user_key = ?', whereArgs:[_ownerKey], orderBy:'downloaded_at DESC');
   Future<int> deleteDownload(String fileId) async => (await database).delete('downloads', where:'user_key = ? AND file_id = ?', whereArgs:[_ownerKey,fileId]);
   Future<int> clearOwnerData() async { final db = await database; final rows = await db.query('downloads', columns:['local_path'], where:'user_key = ?', whereArgs:[_ownerKey]); for (final row in rows) { final file = File(row['local_path']! as String); if (await file.exists()) await file.delete(); } await db.delete('cache', where:'cache_key LIKE ?', whereArgs:['$_ownerKey:%']); await db.delete('downloads', where:'user_key = ?', whereArgs:[_ownerKey]); await db.delete('reading_positions', where:'user_key = ?', whereArgs:[_ownerKey]); return rows.length; }
-  Future<int> removeWorkDownloads(String workId) async => (await database).delete('downloads', where:'user_key = ? AND work_id = ?', whereArgs:[_ownerKey,workId]);
+  Future<int> removeWorkDownloads(String workId) async {
+    final db = await database;
+    final rows = await db.query('downloads', columns: ['local_path'], where: 'user_key = ? AND work_id = ?', whereArgs: [_ownerKey, workId]);
+    for (final row in rows) {
+      final file = File(row['local_path']! as String);
+      if (await file.exists()) await file.delete();
+    }
+    return db.delete('downloads', where: 'user_key = ? AND work_id = ?', whereArgs: [_ownerKey, workId]);
+  }
   Future<int?> readPage({required String userKey, required String resourceId, required String fileId}) async {
     final rows = await (await database).query('reading_positions', columns:['page_number'], where:'user_key = ? AND resource_id = ? AND file_id = ?', whereArgs:[userKey,resourceId,fileId], limit:1);
     return rows.isEmpty ? null : rows.first['page_number'] as int;
