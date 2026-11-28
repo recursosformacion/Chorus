@@ -21,6 +21,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   static String _rememberedQuery = '';
   static CatalogSearchPayload? _rememberedPayload;
   static final Set<String> _expandedWorks = <String>{};
+  static String? _selectedRepresentation;
   final TextEditingController _query = TextEditingController();
   CatalogSearchPayload? _payload = _rememberedPayload;
   bool _loading = false;
@@ -206,12 +207,15 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
         .toString();
   }
 
+  String? _representationId(Map<String, dynamic> representation) =>
+      (representation['id'] ?? representation['representation_id'])?.toString();
+
   Future<void> _showRepresentation(
     Map<String, dynamic> work,
     Map<String, dynamic> representation,
   ) async {
-    final id = (representation['id'] ?? representation['representation_id'])
-        ?.toString();
+    final id = _representationId(representation);
+    if (mounted) setState(() => _selectedRepresentation = id);
     if (id == null || id.isEmpty) {
       _showDetail(work, representation, null);
       return;
@@ -474,6 +478,8 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                                           _representationTitle(representation, work),
                                         ),
                                         subtitle: detail.isEmpty ? null : Text(detail),
+                                        selected: _selectedRepresentation != null &&
+                                            _selectedRepresentation == _representationId(representation),
                                         trailing: const Icon(Icons.chevron_right),
                                         onTap: () => _showRepresentation(work, representation),
                                       );
