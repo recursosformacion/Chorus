@@ -29,7 +29,9 @@ class ChorusApi {
     return _decode(await _client.post(_uri(path), headers: headers, body: jsonEncode(body)));
   }
   Future<http.Response> getBytes(String path) async {
-    final response = await _client.get(_uri(path), headers: await _headers());
+    final headers = await _headers();
+    headers['Accept'] = '*/*';
+    final response = await _client.get(_uri(path), headers: headers);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       dynamic body;
       try { body = jsonDecode(utf8.decode(response.bodyBytes)); } catch (_) {}
