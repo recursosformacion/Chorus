@@ -50,7 +50,7 @@ Cambio contractual solicitado al host: incluir resource_id (y preferiblemente wo
 
 ## Catálogo OSAP y visor
 
-El modo Trabajar con partituras ya permite buscar en el catálogo, ver los resultados agrupados por Work y consultar la ficha de cada recurso. La búsqueda y las fichas pasan por los endpoints de proxy de Chorus descritos arriba.
+El modo Trabajar con partituras permite buscar en el catálogo, ver los resultados agrupados por Work, consultar la ficha de cada recurso y recorrer páginas de resultados. La app muestra el progreso cuando OSAP devuelve `progress`, normaliza el sobre `success/data` y elimina recursos duplicados solo cuando existe un identificador estable (`id`, URL o referencia de recurso en metadata). La búsqueda envía `query`, `limit` y `page`; la paginación utiliza `total` y el tamaño de página devuelto por OSAP. La búsqueda y las fichas pasan por los endpoints de proxy de Chorus descritos arriba. Se han añadido pruebas unitarias del parser y de la deduplicación para evitar que cambios en la forma de respuesta rompan la selección.
 
 Límite actual de integración: el host expone la consulta de metadatos de un recurso, pero no expone un endpoint proxy binario para descargar/abrir ese recurso desde el cliente móvil. OSAP sí tiene una ruta de descarga interna documentada en el código del host, pero el móvil no debe llamarla directamente ni construir URLs de proveedor. Para completar el flujo de abrir una partitura en el visor común, el host debe ofrecer un endpoint autenticado de descarga por ID de recurso, con MIME, nombre de fichero, tamaño, checksum y soporte Range cuando sea posible. Hasta entonces, la app muestra la ficha, pero no simula que el fichero está abierto ni descargado.
 
