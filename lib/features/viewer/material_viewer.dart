@@ -41,11 +41,16 @@ class _MaterialViewerState extends State<MaterialViewer> {
       if (resourceId == null) _message = 'El host aún no incluye resource_id en los archivos. No es seguro atribuirlos a esta canción.';
       else if (_files.isEmpty) _message = 'No hay materiales asociados a esta canción.';
     } catch (e) {
-      final cached = await widget.database.getJson('files:$workId');
-      final all = cached is List ? cached.whereType<Map>().map((x) => Map<String, dynamic>.from(x)).toList() : <Map<String, dynamic>>[];
-      final resourceId = widget.song['resource_id']?.toString();
-      _files = resourceId == null ? [] : all.where((f) => f['resource_id']?.toString() == resourceId).toList();
-      _message = _files.isEmpty ? 'No se han podido consultar archivos: $e' : 'Sin conexión: usando metadatos guardados.';
+      if (e is ChorusApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+        _files = [];
+        _message = e.message;
+      } else {
+        final cached = await widget.database.getJson('files:$workId');
+        final all = cached is List ? cached.whereType<Map>().map((x) => Map<String, dynamic>.from(x)).toList() : <Map<String, dynamic>>[];
+        final resourceId = widget.song['resource_id']?.toString();
+        _files = resourceId == null ? [] : all.where((f) => f['resource_id']?.toString() == resourceId).toList();
+        _message = _files.isEmpty ? 'No se han podido consultar archivos: $e' : 'Sin conexión: usando metadatos guardados.';
+      }
     }
     if (mounted) setState(() => _loading = false);
     if (_files.isNotEmpty) _openFile(_files.first);
