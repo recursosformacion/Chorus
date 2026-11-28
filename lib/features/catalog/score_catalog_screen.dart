@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/chorus_api.dart';
+import '../../core/storage/local_database.dart';
 import 'catalog_search_payload.dart';
 
 class ScoreCatalogScreen extends StatefulWidget {
-  const ScoreCatalogScreen({super.key, required this.api});
+  const ScoreCatalogScreen({super.key, required this.api, required this.database});
 
   final ChorusApi api;
+  final LocalDatabase database;
 
   @override
   State<ScoreCatalogScreen> createState() => _ScoreCatalogScreenState();
@@ -29,6 +31,45 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   void initState() {
     super.initState();
     _query.text = _rememberedQuery;
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final saved = CatalogSearchPayload.asMap(
+        await widget.database.getJson('catalog.search.session'),
+      );
+      if (saved.isEmpty || !mounted) return;
+      final query = saved['query']?.toString() ?? '';
+      final rawPayload = saved['payload'];
+      if (rawPayload is Map) {
+        final restored = CatalogSearchPayload.fromResponse(rawPayload);
+        setState(() {
+          _query.text = query;
+          _rememberedQuery = query;
+          _payload = restored;
+          _rememberedPayload = restored;
+        });
+      }
+    } catch (_) {
+      // Una sesión local dañada no debe impedir consultar el catálogo.
+    }
+  }
+
+  Future<void> _persistSession() async {
+    final payload = _payload;
+    if (payload == null) return;
+    await widget.database.putJson('catalog.search.session', {
+      'query': _query.text.trim(),
+      'payload': {
+        'results': payload.results,
+        'total': payload.total,
+        'page': payload.page,
+        'limit': payload.pageSize,
+        if (payload.reportedTotalPages != null)
+          'total_pages': payload.reportedTotalPages,
+      },
+    });
   }
 
   @override
@@ -127,6 +168,9 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
         _rememberedQuery = query;
         _rememberedPayload = _payload;
         _progress = null;
+      });
+      await _persistSession();
+      if (mounted) setState(() {
       });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -293,7 +337,10 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                           child: TextField(
                             controller: _query,
                             textInputAction: TextInputAction.search,
-                            onChanged: (value) => _rememberedQuery = value,
+                            onChanged: (value) {
+                              _rememberedQuery = value;
+                              _persistSession();
+                            },
                             onSubmitted: (_) => _search(),
                             decoration: const InputDecoration(
                               hintText: 'Ej. Beethoven, Sinfonía n.º 5…',
