@@ -10,18 +10,52 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Chorus'), actions: [IconButton(onPressed: onLogout, tooltip: 'Salir', icon: const Icon(Icons.logout))]),
-    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: ListView(padding: const EdgeInsets.all(20), children: [
-      Text('¿Qué quieres hacer hoy?', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      const Text('Tus partituras y materiales para ensayos y actuaciones.'),
-      const SizedBox(height: 24),
-      _ModeCard(icon: Icons.library_music_outlined, title: 'Trabajar con partituras', description: 'Busca obras y consulta sus recursos musicales.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const _PendingScreen(title: 'Trabajar con partituras', message: 'La integración del catálogo OSAP se abordará cuando estén cerradas sus rutas móviles.')))),
-      const SizedBox(height: 14),
-      _ModeCard(icon: Icons.queue_music, title: 'Preparar conciertos', description: 'Selecciona un espacio, un trabajo y sus canciones.', onTap: onPrepareConcerts),
-      const SizedBox(height: 14),
-      _ModeCard(icon: Icons.download_for_offline_outlined, title: 'Contenido descargado', description: 'Consulta y administra los materiales guardados en este dispositivo.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DownloadsScreen(database: database)))),
-    ]))),
+    appBar: AppBar(
+      title: const Text('Chorus'),
+      actions: [IconButton(onPressed: onLogout, tooltip: 'Salir', icon: const Icon(Icons.logout))],
+    ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 680 ? 2 : 1;
+          final cardWidth = columns == 2 ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text('¿Qué quieres hacer hoy?', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Tus partituras y materiales para ensayos y actuaciones.'),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: [
+                  SizedBox(width: cardWidth, child: _ModeCard(
+                    icon: Icons.library_music_outlined,
+                    title: 'Trabajar con partituras',
+                    description: 'Busca obras y consulta sus recursos musicales.',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const _PendingScreen(title: 'Trabajar con partituras', message: 'La integración del catálogo OSAP se abordará cuando estén cerradas sus rutas móviles.'))),
+                  )),
+                  SizedBox(width: cardWidth, child: _ModeCard(
+                    icon: Icons.queue_music,
+                    title: 'Preparar conciertos',
+                    description: 'Selecciona un espacio, un trabajo y sus canciones.',
+                    onTap: onPrepareConcerts,
+                  )),
+                  SizedBox(width: cardWidth, child: _ModeCard(
+                    icon: Icons.download_for_offline_outlined,
+                    title: 'Contenido descargado',
+                    description: 'Consulta y administra los materiales guardados en este dispositivo.',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DownloadsScreen(database: database))),
+                  )),
+                ],
+              ),
+            ],
+          );
+        }),
+      ),
+    ),
   );
 }
 
