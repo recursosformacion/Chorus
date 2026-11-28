@@ -21,7 +21,7 @@ La aplicación móvil se desarrolla en Flutter para Android e iOS. El prototipo 
 
 ## Offline-first
 
-SQLite conserva metadatos y posición de lectura. Los binarios se guardan en el directorio privado de la aplicación y se indexan en SQLite. Las descargas son explícitas por trabajo. La caché y los archivos descargados quedan aislados por cuenta; al cerrar sesión se eliminan las copias locales para evitar que otro usuario del dispositivo acceda a ellas. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
+SQLite conserva metadatos y posición de lectura. Los binarios se guardarán en el directorio privado de la aplicación y se indexarán en SQLite. El índice y la gestión local están preparados para descargas explícitas por trabajo; la transferencia binaria no se activará hasta confirmar el endpoint de descarga del host. La caché y los archivos descargados quedan aislados por cuenta; al cerrar sesión se eliminan las copias locales para evitar que otro usuario del dispositivo acceda a ellas. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
 
 ## Sesión móvil: contrato pendiente
 
