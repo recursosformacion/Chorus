@@ -18,7 +18,7 @@ Documento basado en la lectura del repositorio recursosformacion/ai_chorus. El h
 | Consultar búsqueda | GET /api/v1/catalog/searches/{search_id} |
 | Consultar ficha de recurso OSAP | GET /api/v1/catalog/representations/{representation_id} |
 
-Las rutas de catálogo están implementadas como proxy del host Chorus a OSAP. El cliente móvil envía {query, limit, page}, recibe el sobre success/request_id/data y consulta el identificador de búsqueda hasta que status sea done o error. El resultado contiene obras y recursos (work, representation, representations[]), total, página, progreso y proveedores. Los IDs de OSAP se tratan como referencias opacas; el término representation es el nombre del contrato actual de OSAP y no altera el modelo conceptual V6 Work → Resource → File.
+Las rutas de catálogo están implementadas como proxy del host Chorus a OSAP. El cliente móvil envía {query, limit, page}, recibe el identificador search_id o request_id y consulta el resultado mientras el estado sea queued, pending, processing o running. Los estados done/completed finalizan la búsqueda y error se presenta como fallo. El parser admite el sobre success/data y distintas convenciones de paginación (total/total_count, limit/page_size/pageSize, total_pages/totalPages), sin inventar resultados cuando faltan datos. Los IDs de OSAP se tratan como referencias opacas; el término representation es el nombre del contrato actual de OSAP y no altera el modelo conceptual V6 Work → Resource → File.
 
 Las rutas deben volver a comprobarse contra el host antes de una publicación móvil. La tabla refleja las rutas identificadas en el código consultado, no una garantía de que estén habilitadas en producción para clientes nativos.
 
