@@ -60,7 +60,7 @@ El flujo de creación de borradores Chorus (POST /api/v1/drafts y POST /api/v1/d
 
 - SQLite conserva espacios, trabajos, items, metadatos de archivos y posiciones de lectura.
 - Los binarios se guardan en el directorio privado de la app y se indexan en SQLite, con metadatos de nombre, espacio, trabajo y propósito.
-- La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.
+- La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.\n- Antes de abrir una copia local, el cliente comprueba su existencia y contrasta `size_bytes` y `sha256` cuando están disponibles (hash SHA-256 calculado en streaming). Si no coincide, elimina la copia local y su registro para no presentar contenido corrupto como válido.
 - El gestor local y su índice SQLite están preparados para descargas explícitas por trabajo, pero la transferencia binaria queda bloqueada hasta confirmar el endpoint real del host. Eliminar una copia local nunca eliminará el material del servidor.
 - En la primera versión, las operaciones de gestión que modifican datos compartidos requieren conexión.
 - Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
