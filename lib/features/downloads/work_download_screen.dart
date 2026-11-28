@@ -33,6 +33,8 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
   bool _loading = true;
   bool _downloading = false;
   int _completed = 0;
+  int _currentBytes = 0;
+  int? _currentTotalBytes;
   String? _error;
 
   String get _spaceId => widget.space['id'].toString();
@@ -94,6 +96,8 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
     setState(() {
       _downloading = true;
       _completed = 0;
+      _currentBytes = 0;
+      _currentTotalBytes = null;
       _error = null;
     });
 
@@ -105,13 +109,27 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
           file: file,
           spaceName: widget.space['name']?.toString(),
           workTitle: widget.work['title']?.toString(),
+          onProgress: (received, total) {
+            if (mounted) {
+              setState(() {
+                _currentBytes = received;
+                _currentTotalBytes = total;
+              });
+            }
+          },
         );
         final id = file['file_id']?.toString();
         if (id != null) _local.add(id);
       } catch (error) {
         _error = error.toString();
       }
-      if (mounted) setState(() => _completed++);
+      if (mounted) {
+        setState(() {
+          _completed++;
+          _currentBytes = 0;
+          _currentTotalBytes = null;
+        });
+      }
     }
 
     if (mounted) {
@@ -182,10 +200,14 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
                     child: Column(
                       children: [
                         LinearProgressIndicator(
-                          value: filesProgress,
+                          value: _currentTotalBytes != null && _currentTotalBytes! > 0
+                              ? _currentBytes / _currentTotalBytes!
+                              : null,
                         ),
                         const SizedBox(height: 6),
-                        Text('Descargando $_completed de $selectedCount'),
+                        Text('Archivos terminados: $_completed de $selectedCount'),
+                        if (_currentTotalBytes != null)
+                          Text('${_size(_currentBytes)} de ${_size(_currentTotalBytes)}'),
                       ],
                     ),
                   ),
@@ -246,9 +268,4 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
     );
   }
 
-  double get filesProgress {
-    final count = _selected.length;
-    if (count == 0) return 0;
-    return _completed / count;
   }
-}
