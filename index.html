@@ -19,6 +19,21 @@
   </header>
 
   <main id="app" class="app-main">
+    <section id="login-screen" class="screen active">
+      <div class="login-panel">
+        <p class="eyebrow">CHORUS · ACCESO PERSONAL</p>
+        <h1>Entra en tu<br>espacio musical</h1>
+        <p class="muted">Utiliza tu cuenta de Chorus. La sesión se valida mediante OSAP-Auth.</p>
+        <form id="login-form" class="login-form">
+          <label for="login-email">Correo electrónico</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button id="login-submit" class="primary-button" type="submit">Entrar</button>
+          <p id="login-message" class="status-message" role="status"></p>
+        </form>
+      </div>
+    </section>
     <section id="home-screen" class="screen active">
       <div class="welcome">
         <p class="eyebrow">TU MÚSICA, SIEMPRE CONTIGO</p>
@@ -82,7 +97,7 @@
       <div class="viewer-toolbar">
         <button class="back-button" data-back="songs" type="button">← Canciones</button>
         <div class="viewer-title"><strong id="viewer-work-title">Visor</strong><span id="viewer-song-title"></span></div>
-        <button id="viewer-fullscreen" class="icon-button" type="button" aria-label="Pantalla completa">⛶</button>
+        <button id="download-work" class="download-work-button" type="button">↓ Descargar trabajo</button><button id="viewer-fullscreen" class="icon-button" type="button" aria-label="Pantalla completa">⛶</button>
       </div>
       <nav id="file-switcher" class="file-switcher" aria-label="Archivos de la canción"></nav>
       <div id="viewer-content" class="viewer-content">
@@ -110,7 +125,7 @@
 
   <nav class="bottom-nav" aria-label="Navegación principal">
     <button class="bottom-nav-item active" data-nav="home" type="button"><span>⌂</span>Inicio</button>
-    <button class="bottom-nav-item" data-nav="downloads" type="button"><span>↓</span>Descargas</button>
+    <button class="bottom-nav-item" data-nav="downloads" type="button"><span>↓</span>Descargas</button><button class="bottom-nav-item" id="logout-button" type="button"><span>↪</span>Salir</button>
   </nav>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="./mobile.js" defer></script>
