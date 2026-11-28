@@ -103,6 +103,8 @@ class _WorkDownloadScreenState extends State<WorkDownloadScreen> {
           spaceId: _spaceId,
           workId: _workId,
           file: file,
+          spaceName: widget.space['name']?.toString(),
+          workTitle: widget.work['title']?.toString(),
         );
         final id = file['file_id']?.toString();
         if (id != null) _local.add(id);
