@@ -51,3 +51,8 @@ La búsqueda más reciente se conserva en SQLite local por usuario mediante la c
 ### Controles de lectura
 
 El visor permite activar voluntariamente que la pantalla permanezca encendida durante el ensayo, bloquear la orientación actual (vertical u horizontal) y ocultar la interfaz para ampliar la partitura. Al salir del visor se restablecen la orientación automática, la interfaz del sistema y el comportamiento normal de suspensión. Estas opciones no alteran la página ni el material seleccionado.
+
+
+### Administración de copias descargadas
+
+La pantalla de contenido descargado agrupa los archivos por trabajo y muestra el espacio ocupado. Permite eliminar un archivo individual o todas las copias de un trabajo, siempre solo en el dispositivo. Antes de mostrar el inventario se depuran registros cuyo fichero físico ya no existe. El índice local conserva nombre, espacio, trabajo y propósito para que el listado no dependa de mostrar identificadores técnicos. La transferencia binaria continúa deshabilitada hasta que el host confirme el endpoint autenticado.
