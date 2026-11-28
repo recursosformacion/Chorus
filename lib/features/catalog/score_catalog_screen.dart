@@ -19,7 +19,6 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   bool _loading = false;
   String? _error;
   double? _progress;
-  int _page = 1;
 
   @override
   void dispose() {
@@ -83,7 +82,6 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
       _error = null;
       _progress = null;
       _payload = null;
-      _page = page;
     });
 
     try {
@@ -113,7 +111,6 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
           progress: payload.progress,
           searchId: payload.searchId,
         );
-        _page = payload.page;
         _progress = null;
       });
     } catch (error) {
