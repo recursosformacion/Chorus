@@ -1,25 +1,30 @@
 # Integración móvil con Chorus host
 
-Documento basado en la lectura del repositorio `recursosformacion/ai_chorus`. El host es la autoridad para identidad, permisos, espacios, trabajos y materiales. La app móvil no replica esas reglas.
+Documento basado en la lectura del repositorio recursosformacion/ai_chorus. El host es la autoridad para identidad, permisos, espacios, trabajos y materiales. La app móvil no replica esas reglas.
 
 ## Endpoints identificados
 
 | Uso móvil | Método y ruta |
 |---|---|
-| Login | `POST /api/v1/auth/login` |
-| Perfil / validar sesión | `GET /api/v1/auth/me` |
-| Logout | `POST /api/v1/auth/logout` |
-| Refresh web | `POST /api/v1/auth/refresh` |
-| Listar espacios | `GET /api/v1/spaces` |
-| Trabajos de un espacio | `GET /api/v1/spaces/{space_id}/preparation-works` |
-| Canciones/items | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items` |
-| Archivos del trabajo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files` |
+| Login | POST /api/v1/auth/login |
+| Perfil / validar sesión | GET /api/v1/auth/me |
+| Logout | POST /api/v1/auth/logout |
+| Refresh web | POST /api/v1/auth/refresh |
+| Listar espacios | GET /api/v1/spaces |
+| Trabajos de un espacio | GET /api/v1/spaces/{space_id}/preparation-works |
+| Canciones/items | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items |
+| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |
+| Buscar en catálogo OSAP | POST /api/v1/catalog/searches |
+| Consultar búsqueda | GET /api/v1/catalog/searches/{search_id} |
+| Consultar ficha de recurso OSAP | GET /api/v1/catalog/representations/{representation_id} |
+
+Las rutas de catálogo están implementadas como proxy del host Chorus a OSAP. El cliente móvil envía {query, limit, page}, recibe el sobre success/request_id/data y consulta el identificador de búsqueda hasta que status sea done o error. El resultado contiene obras y recursos (work, representation, representations[]), total, página, progreso y proveedores. Los IDs de OSAP se tratan como referencias opacas; el término representation es el nombre del contrato actual de OSAP y no altera el modelo conceptual V6 Work → Resource → File.
 
 Las rutas deben volver a comprobarse contra el host antes de una publicación móvil. La tabla refleja las rutas identificadas en el código consultado, no una garantía de que estén habilitadas en producción para clientes nativos.
 
 ## Identidad y sesión móvil
 
-El login host devuelve `access_token`; las llamadas protegidas usan `Authorization: Bearer <access_token>`. La PWA anterior utiliza `POST /api/v1/auth/refresh` con cookie HttpOnly `chorus_refresh`. No se ha identificado un contrato de refresh nativo basado en token.
+El login host devuelve access_token; las llamadas protegidas usan Authorization: Bearer. La PWA anterior utiliza POST /api/v1/auth/refresh con cookie HttpOnly chorus_refresh. No se ha identificado un contrato de refresh nativo basado en token.
 
 La implementación Flutter almacena el access token en el almacenamiento seguro del sistema. Hasta que el host documente un mecanismo de renovación para clientes nativos, si el token caduca habrá que iniciar sesión de nuevo. No se guarda la contraseña ni se simula un refresh inexistente. No se modifica el backend desde este repositorio.
 
@@ -31,17 +36,25 @@ Pendiente de acordar con el host:
 
 ## Contratos de datos pendientes
 
-1. **Spaces**: confirmar DTO exacto (el cliente usa provisionalmente `id`, `name`, `space_type`).
-2. **Preparation works**: confirmar DTO y campos de presentación.
-3. **Items**: confirmar identidad del item, `work_id`, `resource_id` y título estable.
-4. **Files**: el DTO identificado contiene `id`, `file_id`, `purpose`, `name`, `original_name`, `display_name`, `mime_type`, `size_bytes`, `sha256` y `part_label`. No contiene `resource_id`.
-5. **Descarga**: no se ha confirmado todavía el endpoint de descarga binaria. El host debe documentar la ruta real, si usa `file_id` o el identificador de referencia `id`, autenticación, soporte Range/resume, límites de tamaño y checksum.
+1. Spaces: confirmar DTO exacto (el cliente usa provisionalmente id, name, space_type).
+2. Preparation works: confirmar DTO y campos de presentación.
+3. Items: confirmar identidad del item, work_id, resource_id y título estable.
+4. Files: el DTO identificado contiene id, file_id, purpose, name, original_name, display_name, mime_type, size_bytes, sha256 y part_label. No contiene resource_id.
+5. Descarga de archivos de Chorus: no se ha confirmado todavía el endpoint de descarga binaria. El host debe documentar la ruta real, si usa file_id o el identificador de referencia id, autenticación, soporte Range/resume, límites de tamaño y checksum.
 
 ### Bloqueo canción → archivo
 
 Los items identifican un Resource concreto, pero el DTO de archivos no devuelve la relación con ese Resource. La app no debe presentar todos los archivos del trabajo como si pertenecieran a cada canción.
 
-**Cambio contractual solicitado al host:** incluir `resource_id` (y preferiblemente `work_id`) en cada DTO de archivo. Mientras no exista, la app puede descargar el conjunto completo de archivos del trabajo, pero no atribuirlos individualmente a una canción.
+Cambio contractual solicitado al host: incluir resource_id (y preferiblemente work_id) en cada DTO de archivo. Mientras no exista, la app puede descargar el conjunto completo de archivos del trabajo, pero no atribuirlos individualmente a una canción.
+
+## Catálogo OSAP y visor
+
+El modo Trabajar con partituras ya permite buscar en el catálogo, ver los resultados agrupados por Work y consultar la ficha de cada recurso. La búsqueda y las fichas pasan por los endpoints de proxy de Chorus descritos arriba.
+
+Límite actual de integración: el host expone la consulta de metadatos de un recurso, pero no expone un endpoint proxy binario para descargar/abrir ese recurso desde el cliente móvil. OSAP sí tiene una ruta de descarga interna documentada en el código del host, pero el móvil no debe llamarla directamente ni construir URLs de proveedor. Para completar el flujo de abrir una partitura en el visor común, el host debe ofrecer un endpoint autenticado de descarga por ID de recurso, con MIME, nombre de fichero, tamaño, checksum y soporte Range cuando sea posible. Hasta entonces, la app muestra la ficha, pero no simula que el fichero está abierto ni descargado.
+
+El flujo de creación de borradores Chorus (POST /api/v1/drafts y POST /api/v1/drafts/{id}/source) está destinado al editor MuseEncore y no se reutiliza como descarga general de lectura del catálogo.
 
 ## Offline-first
 
@@ -52,10 +65,6 @@ Los items identifican un Resource concreto, pero el DTO de archivos no devuelve 
 - Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
 - En iOS no se presupone descarga fiable en segundo plano; la descarga inicial se realiza en primer plano.
 
-## Catálogo OSAP
-
-El modo **Trabajar con partituras** necesita identificar las rutas host para búsqueda de Work, selección de Resource y obtención de Files. No se conectará directamente a tablas ni se duplicará el catálogo OSAP. Hasta confirmar esas rutas, la pantalla se mantiene pendiente.
-
 ## Prototipo anterior
 
-Los archivos `index.html`, `mobile.js`, `mobile.css`, `manifest.webmanifest` y `sw.js` corresponden al prototipo PWA inicial. Se conservan como referencia de flujo y diseño, pero la aplicación objetivo es Flutter.
+Los archivos index.html, mobile.js, mobile.css, manifest.webmanifest y sw.js corresponden al prototipo PWA inicial. Se conservan como referencia de flujo y diseño, pero la aplicación objetivo es Flutter.
