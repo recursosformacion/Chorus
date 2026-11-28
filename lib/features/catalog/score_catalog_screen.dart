@@ -14,11 +14,22 @@ class ScoreCatalogScreen extends StatefulWidget {
 
 class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
   static const int _pageSize = 20;
+  // Mantiene la sesión de catálogo al volver desde otras pantallas durante
+  // la vida del proceso. No persiste resultados de terceros en disco.
+  static String _rememberedQuery = '';
+  static CatalogSearchPayload? _rememberedPayload;
+  static final Set<String> _expandedWorks = <String>{};
   final TextEditingController _query = TextEditingController();
-  CatalogSearchPayload? _payload;
+  CatalogSearchPayload? _payload = _rememberedPayload;
   bool _loading = false;
   String? _error;
   double? _progress;
+
+  @override
+  void initState() {
+    super.initState();
+    _query.text = _rememberedQuery;
+  }
 
   @override
   void dispose() {
@@ -83,7 +94,6 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
       _loading = true;
       _error = null;
       _progress = null;
-      _payload = null;
     });
 
     try {
@@ -114,6 +124,8 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
           progress: payload.progress,
           searchId: payload.searchId,
         );
+        _rememberedQuery = query;
+        _rememberedPayload = _payload;
         _progress = null;
       });
     } catch (error) {
@@ -281,6 +293,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                           child: TextField(
                             controller: _query,
                             textInputAction: TextInputAction.search,
+                            onChanged: (value) => _rememberedQuery = value,
                             onSubmitted: (_) => _search(),
                             decoration: const InputDecoration(
                               hintText: 'Ej. Beethoven, Sinfonía n.º 5…',
@@ -354,6 +367,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                               ? CatalogSearchPayload.asMap(item['work'])
                               : item;
                           final representations = _representations(item);
+                          final workKey = (work['id'] ?? work['work_id'] ?? _workTitle(work)).toString();
                           final subtitle = [
                             work['composer'],
                             work['catalogue'],
@@ -366,6 +380,14 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                               .join(' · ');
                           return Card(
                             child: ExpansionTile(
+                              initiallyExpanded: _expandedWorks.contains(workKey),
+                              onExpansionChanged: (expanded) {
+                                if (expanded) {
+                                  _expandedWorks.add(workKey);
+                                } else {
+                                  _expandedWorks.remove(workKey);
+                                }
+                              },
                               leading: const CircleAvatar(
                                 child: Icon(Icons.library_music_outlined),
                               ),
