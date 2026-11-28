@@ -228,6 +228,12 @@
       state.files = await readMetadata("files:" + state.work.id).catch(() => []) || [];
       if (!state.files.length) { $("viewer-content").innerHTML = '<div class="viewer-empty"><span>♫</span><p>' + escapeHtml(error.message) + '</p></div>'; return; }
     }
+    state.files = state.files.filter(file => file.resource_id && file.resource_id === song.resource_id);
+    if (!state.files.length) {
+      $("file-switcher").replaceChildren();
+      $("viewer-content").innerHTML = '<div class="viewer-empty"><span>♫</span><p>El host todavía no facilita la relación entre los archivos y el Resource de esta canción.</p></div>';
+      return;
+    }
     renderFiles();
   }
 
