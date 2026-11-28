@@ -18,6 +18,7 @@ Cliente móvil independiente de Chorus, desarrollado con Flutter para Android e 
 
 ## Tecnología
 
+- Flutter 3.50.1 estable / Dart 3.14 (mínimo compatible: Flutter 3.47 / Dart 3.13).
 - Flutter / Dart, interfaz Material 3 adaptable a móvil y tablet, vertical y horizontal.
 - SQLite para metadatos, caché y posición de lectura.
 - Archivos en el almacenamiento privado de la aplicación.
