@@ -19,6 +19,7 @@ dependencies:
   pdfx: ^2.11.1
   just_audio: ^0.10.6
   video_player: ^2.14.1
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
