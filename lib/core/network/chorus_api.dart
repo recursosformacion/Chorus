@@ -11,15 +11,15 @@ class ChorusApiException implements Exception {
 }
 
 class ChorusApi {
-  ChorusApi({required SessionStore sessionStore, http.Client? client})
-      : _sessionStore = sessionStore, _client = client ?? http.Client();
-  final SessionStore _sessionStore;
+  ChorusApi({required this.sessionStore, http.Client? client})
+      : _client = client ?? http.Client();
+  final SessionStore sessionStore;
   final http.Client _client;
   static const _baseUrl = String.fromEnvironment('CHORUS_API_BASE_URL', defaultValue: '');
 
   Uri _uri(String path) => Uri.parse('${_baseUrl.isEmpty ? Uri.base.origin : _baseUrl}$path');
   Future<Map<String, String>> _headers() async {
-    final token = await _sessionStore.readAccessToken();
+    final token = await sessionStore.readAccessToken();
     return {'Accept': 'application/json', if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token'};
   }
   Future<dynamic> get(String path) async => _decode(await _client.get(_uri(path), headers: await _headers()));
