@@ -47,7 +47,7 @@ void main() {
       expect(
         await matchesFileIntegrity(
           file: file,
-          expectedSha256: '0' * 64,
+          expectedSha256: List.filled(64, '0').join(),
         ),
         isFalse,
       );
