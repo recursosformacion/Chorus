@@ -323,6 +323,13 @@
   }
 
   $("login-form").addEventListener("submit", login);
+  $("offline-login").addEventListener("click", async () => {
+    const spaces = await readMetadata("spaces").catch(() => []);
+    if (!spaces || !spaces.length) { $("login-message").textContent = "No hay espacios guardados en este dispositivo."; return; }
+    state.spaces = spaces;
+    showScreen("home");
+    toast("Modo sin conexión. Solo están disponibles los datos descargados.");
+  });
   $("logout-button").addEventListener("click", logout);
   $("home-link").addEventListener("click", e => { e.preventDefault(); showScreen(state.accessToken ? "home" : "login"); });
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
