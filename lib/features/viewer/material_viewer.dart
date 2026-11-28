@@ -1,0 +1,11 @@
+import 'package:flutter/material.dart';
+import '../../core/network/chorus_api.dart';
+import '../../core/storage/local_database.dart';
+
+class MaterialViewer extends StatefulWidget { const MaterialViewer({super.key,required this.api,required this.database,required this.space,required this.work,required this.song}); final ChorusApi api; final LocalDatabase database; final Map<String,dynamic> space,work,song; @override State<MaterialViewer> createState()=>_MaterialViewerState(); }
+class _MaterialViewerState extends State<MaterialViewer> {
+  List<Map<String,dynamic>> _files=[]; bool _loading=true; String? _message;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {try{final data=await widget.api.get('/api/v1/spaces/${widget.space['id']}/preparation-works/${widget.work['id']}/files');final all=data is List?data.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList():<Map<String,dynamic>>[];final rid=widget.song['resource_id']?.toString();_files=rid==null?[]:all.where((f)=>f['resource_id']?.toString()==rid).toList();if(rid==null)_message='El host aún no incluye resource_id en los archivos; no es seguro atribuirlos a esta canción.';else if(_files.isEmpty)_message='No hay materiales asociados a esta canción.';}catch(e){_message='No se han podido consultar los archivos: $e';}if(mounted)setState(()=>_loading=false);}
+  @override Widget build(BuildContext context){final title=widget.song['custom_title']??widget.song['title']??widget.song['work_title']??'Obra';return Scaffold(appBar:AppBar(title:Text(title.toString(),maxLines:1,overflow:TextOverflow.ellipsis)),body:_loading?const Center(child:CircularProgressIndicator()):_files.isEmpty?Center(child:Padding(padding:const EdgeInsets.all(28),child:Text(_message??'No hay archivos.'))):Column(children:[SizedBox(height:58,child:ListView.separated(scrollDirection:Axis.horizontal,padding:const EdgeInsets.all(8),itemCount:_files.length,separatorBuilder:(_,__)=>const SizedBox(width:8),itemBuilder:(context,i)=>ActionChip(label:Text((_files[i]['display_name']??_files[i]['name']??'Archivo ${i+1}').toString()),onPressed:()=>setState(()=>_message='Material seleccionado. El gestor de descargas y el visor local se implementan en la siguiente fase.')))),Expanded(child:Center(child:Text(_message??'Selecciona un material.')))]));}
+}
