@@ -170,8 +170,6 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
         _progress = null;
       });
       await _persistSession();
-      if (mounted) setState(() {
-      });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
