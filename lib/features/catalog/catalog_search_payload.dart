@@ -6,6 +6,7 @@ class CatalogSearchPayload {
     required this.total,
     required this.page,
     required this.pageSize,
+    this.reportedTotalPages,
     this.status,
     this.progress,
     this.searchId,
@@ -15,11 +16,14 @@ class CatalogSearchPayload {
   final int total;
   final int page;
   final int pageSize;
+  final int? reportedTotalPages;
   final String? status;
   final double? progress;
   final String? searchId;
 
-  int get totalPages => total == 0 ? 0 : (total / pageSize).ceil();
+  int get totalPages =>
+      reportedTotalPages ??
+      (total == 0 ? 0 : (total / pageSize).ceil());
   bool get hasPreviousPage => page > 1;
   bool get hasNextPage => page < totalPages;
 
@@ -45,21 +49,29 @@ class CatalogSearchPayload {
             .map((item) => Map<String, dynamic>.from(item))
             .toList()
         : <Map<String, dynamic>>[];
-    final totalValue = map['total'];
-    final sizeValue = map['limit'] ?? map['page_size'] ?? map['per_page'];
-    final pageValue = map['page'];
+    final totalValue = map['total'] ?? map['total_count'] ?? map['totalCount'];
+    final sizeValue =
+        map['limit'] ?? map['page_size'] ?? map['pageSize'] ?? map['per_page'];
+    final pageValue = map['page'] ?? map['current_page'] ?? map['currentPage'];
+    final totalPagesValue = map['total_pages'] ?? map['totalPages'];
     final progressValue = map['progress'];
+    final safePageSize = sizeValue is num && sizeValue.toInt() > 0
+        ? sizeValue.toInt()
+        : (requestedPageSize > 0 ? requestedPageSize : 20);
     return CatalogSearchPayload(
       results: results,
-      total: totalValue is num ? totalValue.toInt() : results.length,
+      total: totalValue is num && totalValue.toInt() >= 0
+          ? totalValue.toInt()
+          : results.length,
       page: pageValue is num && pageValue.toInt() > 0
           ? pageValue.toInt()
-          : requestedPage,
-      pageSize: sizeValue is num && sizeValue.toInt() > 0
-          ? sizeValue.toInt()
-          : requestedPageSize,
+          : (requestedPage > 0 ? requestedPage : 1),
+      pageSize: safePageSize,
+      reportedTotalPages: totalPagesValue is num && totalPagesValue.toInt() >= 0
+          ? totalPagesValue.toInt()
+          : null,
       status: map['status']?.toString(),
-      searchId: map['search_id']?.toString(),
+      searchId: map['search_id']?.toString() ?? map['request_id']?.toString(),
       progress: progressValue is num
           ? progressValue.toDouble().clamp(0, 100).toDouble()
           : null,
@@ -77,6 +89,7 @@ List<Map<String, dynamic>> uniqueCatalogRepresentations(
     final metadata = CatalogSearchPayload.asMap(representation['metadata']);
     final candidates = [
       representation['id'],
+      representation['representation_id'],
       representation['url'],
       if (metadata['resource_id'] != null) 'resource:${metadata['resource_id']}',
       if (metadata['source_rep_id'] != null) 'source:${metadata['source_rep_id']}',
