@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
           const Text('Tus partituras y materiales para ensayos y actuaciones.'),
           const SizedBox(height: 24),
           Wrap(spacing: 14, runSpacing: 14, children: [
-            SizedBox(width: cardWidth, child: _ModeCard(icon: Icons.library_music_outlined, title: 'Trabajar con partituras', description: 'Busca obras y consulta sus recursos musicales en OSAP.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScoreCatalogScreen(api: api))))),
+            SizedBox(width: cardWidth, child: _ModeCard(icon: Icons.library_music_outlined, title: 'Trabajar con partituras', description: 'Busca obras y consulta sus recursos musicales en OSAP.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScoreCatalogScreen(api: api, database: database))))),
             SizedBox(width: cardWidth, child: _ModeCard(icon: Icons.queue_music, title: 'Preparar conciertos', description: 'Selecciona un espacio, un trabajo y sus canciones.', onTap: onPrepareConcerts)),
             SizedBox(width: cardWidth, child: _ModeCard(icon: Icons.download_for_offline_outlined, title: 'Contenido descargado', description: 'Consulta y administra los materiales guardados en este dispositivo.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DownloadsScreen(database: database))))),
           ]),
