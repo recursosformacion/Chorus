@@ -75,7 +75,7 @@ class FileDownloadService {
             expectedSize: expectedSize,
             expectedSha256: expectedSha256,
           )) {
-        return path;
+        return localFile.path;
       }
 
       await database.deleteDownload(id);
