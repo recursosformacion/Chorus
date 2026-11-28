@@ -286,9 +286,9 @@ class _MaterialViewerState extends State<MaterialViewer> {
     );
   }
 
-  Widget _workspace() => Column(children: [
-    if (_message != null) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 2), child: Text(_message!, style: Theme.of(context).textTheme.bodySmall)),
-    _materialSelector(),
+  Widget _workspace({bool immersive = false}) => Column(children: [
+    if (_message != null && !immersive) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 2), child: Text(_message!, style: Theme.of(context).textTheme.bodySmall)),
+    if (!immersive) _materialSelector(),
     Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : _viewerBody()),
   ]);
 
@@ -300,16 +300,26 @@ class _MaterialViewerState extends State<MaterialViewer> {
         title: Text(title.toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(tooltip: 'Canción anterior', onPressed: _songIndex > 0 && !_busy ? () => _changeSong(_songIndex - 1) : null, icon: const Icon(Icons.skip_previous)),
-          IconButton(tooltip: 'Mantener pantalla encendida', onPressed: _toggleKeepScreenOn, icon: Icon(_keepScreenOn ? Icons.light_mode : Icons.light_mode_outlined)),
-          IconButton(tooltip: 'Bloquear orientación', onPressed: _toggleOrientationLock, icon: Icon(_orientationLocked ? Icons.screen_lock_rotation : Icons.screen_rotation)),
-          IconButton(tooltip: 'Ocultar interfaz', onPressed: _toggleImmersive, icon: const Icon(Icons.fullscreen)),
+          PopupMenuButton<String>(
+            tooltip: 'Opciones del visor',
+            onSelected: (value) {
+              if (value == 'screen') _toggleKeepScreenOn();
+              if (value == 'orientation') _toggleOrientationLock();
+              if (value == 'immersive') _toggleImmersive();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'screen', child: Row(children: [Icon(_keepScreenOn ? Icons.light_mode : Icons.light_mode_outlined), const SizedBox(width: 12), Text(_keepScreenOn ? 'Permitir suspensión' : 'Mantener pantalla encendida')])),
+              PopupMenuItem(value: 'orientation', child: Row(children: [Icon(_orientationLocked ? Icons.screen_lock_rotation : Icons.screen_rotation), const SizedBox(width: 12), Text(_orientationLocked ? 'Desbloquear orientación' : 'Bloquear orientación')])),
+              const PopupMenuItem(value: 'immersive', child: Row(children: [Icon(Icons.fullscreen), SizedBox(width: 12), Text('Ocultar interfaz')])),
+            ],
+          ),
           IconButton(tooltip: 'Canción siguiente', onPressed: _songIndex < widget.songs.length - 1 && !_busy ? () => _changeSong(_songIndex + 1) : null, icon: const Icon(Icons.skip_next)),
         ],
       ),
       floatingActionButton: _immersive ? FloatingActionButton.small(onPressed: _toggleImmersive, tooltip: 'Mostrar interfaz', child: const Icon(Icons.fullscreen_exit)) : null,
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 850;
-        if (wide) {
+        if (wide && !_immersive) {
           return Row(children: [
             SizedBox(width: 280, child: DecoratedBox(
               decoration: BoxDecoration(border: Border(right: BorderSide(color: Theme.of(context).dividerColor))),
@@ -318,7 +328,7 @@ class _MaterialViewerState extends State<MaterialViewer> {
             Expanded(child: _workspace()),
           ]);
         }
-        return _workspace();
+        return _workspace(immersive: _immersive);
       }),
     );
   }
