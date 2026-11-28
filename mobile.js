@@ -107,7 +107,7 @@
     state.screen = name;
     document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("active", el.dataset.nav === name));
     const nav = document.querySelector(".bottom-nav");
-    nav.style.display = name === "viewer" ? "none" : "";
+    nav.style.display = (name === "viewer" || name === "login") ? "none" : "";
   }
 
   function toast(message) {
@@ -120,6 +120,8 @@
     const el = $("connection-state");
     el.className = "connection-state " + (state.online ? "online" : "offline");
     el.innerHTML = "<i></i>" + (state.online ? "Con conexión" : "Sin conexión");
+    const offlineButton = $("offline-login");
+    if (offlineButton) offlineButton.hidden = state.online;
     updateOfflineSummary();
   }
 
