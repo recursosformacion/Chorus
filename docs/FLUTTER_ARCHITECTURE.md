@@ -46,3 +46,8 @@ El visor es común a ambos modos de entrada. En pantallas amplias (tablet y móv
 ### Sesión del catálogo OSAP
 
 La búsqueda más reciente se conserva en SQLite local por usuario mediante la caché `catalog.search.session`: criterio, resultados de la página, total y paginación. Al volver a abrir «Trabajar con partituras», la pantalla restaura esa sesión sin repetir la consulta. Una nueva búsqueda sustituye la sesión anterior. Los datos se tratan como caché: el servidor OSAP sigue siendo la fuente de verdad y la ficha completa se vuelve a consultar al seleccionarse un recurso. La expansión de obras y el recurso seleccionado se conservan en memoria mientras vive el proceso; no se consideran estado persistente. Las ocho últimas consultas se guardan por usuario en SQLite y aparecen como accesos rápidos para repetir una búsqueda.
+
+
+### Controles de lectura
+
+El visor permite activar voluntariamente que la pantalla permanezca encendida durante el ensayo, bloquear la orientación actual (vertical u horizontal) y ocultar la interfaz para ampliar la partitura. Al salir del visor se restablecen la orientación automática, la interfaz del sistema y el comportamiento normal de suspensión. Estas opciones no alteran la página ni el material seleccionado.
