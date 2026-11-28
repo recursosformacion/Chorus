@@ -1,0 +1,14 @@
+import 'package:flutter/material.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key,required this.onLogout,required this.onPrepareConcerts});
+  final VoidCallback onLogout; final VoidCallback onPrepareConcerts;
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Chorus'),actions:[IconButton(onPressed:onLogout,tooltip:'Salir',icon:const Icon(Icons.logout))]),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(padding:const EdgeInsets.all(20),children:[
+    Text('¿Qué quieres hacer hoy?',style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Tus partituras y materiales para ensayos y actuaciones.'),const SizedBox(height:24),
+    _ModeCard(icon:Icons.library_music_outlined,title:'Trabajar con partituras',description:'Busca obras y consulta sus recursos musicales.',onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const _PendingScreen(title:'Trabajar con partituras',message:'La integración del catálogo OSAP se abordará cuando estén cerradas sus rutas móviles.')))),const SizedBox(height:14),
+    _ModeCard(icon:Icons.queue_music,title:'Preparar conciertos',description:'Selecciona un espacio, un trabajo y sus canciones.',onTap:onPrepareConcerts),const SizedBox(height:14),
+    _ModeCard(icon:Icons.download_for_offline_outlined,title:'Contenido descargado',description:'Consulta los materiales guardados en este dispositivo.',onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const _PendingScreen(title:'Descargas',message:'El gestor de descargas offline se incorpora en la siguiente iteración.'))))
+  ]))));
+}
+class _ModeCard extends StatelessWidget { const _ModeCard({required this.icon,required this.title,required this.description,required this.onTap}); final IconData icon; final String title,description; final VoidCallback onTap; @override Widget build(BuildContext context)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.all(22),child:Row(children:[Icon(icon,size:34,color:Theme.of(context).colorScheme.primary),const SizedBox(width:18),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w600)),const SizedBox(height:4),Text(description)])),const Icon(Icons.chevron_right)])))); }
+class _PendingScreen extends StatelessWidget { const _PendingScreen({required this.title,required this.message}); final String title,message; @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:Center(child:Padding(padding:const EdgeInsets.all(28),child:Text(message,textAlign:TextAlign.center)))); }
