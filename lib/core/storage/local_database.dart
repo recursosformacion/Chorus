@@ -7,6 +7,7 @@ class LocalDatabase {
   Database? _db;
   String _ownerKey = 'unassigned';
   void setOwner(String ownerKey) { _ownerKey = ownerKey; }
+  String get ownerKey => _ownerKey;
   Future<Database> get database async {
     if (_db != null) return _db!;
     _db = await openDatabase(p.join(await getDatabasesPath(), 'chorus_mobile.db'), version: 2, onCreate: (db, version) async {
