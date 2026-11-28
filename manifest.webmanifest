@@ -10,5 +10,12 @@
   "orientation": "any",
   "background_color": "#f4f6f2",
   "theme_color": "#183c35",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
