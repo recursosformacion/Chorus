@@ -17,11 +17,11 @@ La aplicación móvil se desarrolla en Flutter para Android e iOS. El prototipo 
 - `features/concerts`: flujo espacio → trabajo → canción.
 - `features/viewer`: visor común PDF/audio/vídeo.
 - `core/network`: cliente HTTP autenticado.
-- `core/storage`: SQLite, sesión segura y futura gestión de archivos descargados.
+- `core/storage`: SQLite, sesión segura, descarga autenticada y validación de integridad de archivos.
 
 ## Offline-first
 
-SQLite conserva metadatos y posición de lectura. Los binarios se guardarán en el directorio privado de la aplicación y se indexarán en SQLite. El índice y la gestión local están preparados para descargas explícitas por trabajo; la transferencia binaria no se activará hasta confirmar el endpoint de descarga del host. La caché y los archivos descargados quedan aislados por cuenta; al cerrar sesión se eliminan las copias locales para evitar que otro usuario del dispositivo acceda a ellas. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
+SQLite conserva metadatos y posición de lectura. Los binarios se descargan mediante el endpoint autenticado del host, se guardan en el directorio privado de la aplicación y se indexan en SQLite. Desde la lista de trabajos se puede abrir el gestor y seleccionar todos los archivos o una selección parcial. La descarga se realiza en primer plano, sin soporte Range/resume en el host actual. La caché y los archivos descargados quedan aislados por cuenta; al cerrar sesión se eliminan las copias locales para evitar que otro usuario del dispositivo acceda a ellas. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
 
 ## Sesión móvil: contrato pendiente
 
@@ -55,4 +55,4 @@ El visor permite activar voluntariamente que la pantalla permanezca encendida du
 
 ### Administración de copias descargadas
 
-La pantalla de contenido descargado agrupa los archivos por trabajo y muestra el espacio ocupado. Permite eliminar un archivo individual o todas las copias de un trabajo, siempre solo en el dispositivo. Antes de mostrar el inventario se depuran registros cuyo fichero físico ya no existe. El índice local conserva nombre, espacio, trabajo y propósito para que el listado no dependa de mostrar identificadores técnicos. Antes de devolver una copia al visor, el servicio comprueba que el fichero exista y, cuando el host o el índice local aportan metadatos, compara el tamaño y calcula SHA-256 en streaming. Una copia ausente, truncada o con hash distinto se elimina junto con su registro local y se informa de que hace falta conexión para recuperarla. La transferencia binaria continúa deshabilitada hasta que el host confirme el endpoint autenticado.
+La pantalla de contenido descargado agrupa los archivos por trabajo y muestra el espacio ocupado. Permite eliminar un archivo individual o todas las copias de un trabajo, siempre solo en el dispositivo. Antes de mostrar el inventario se depuran registros cuyo fichero físico ya no existe. El índice local conserva nombre, espacio, trabajo y propósito para que el listado no dependa de mostrar identificadores técnicos. Antes de devolver una copia al visor, el servicio comprueba que el fichero exista y, cuando el host o el índice local aportan metadatos, compara el tamaño y calcula SHA-256 en streaming. Una copia ausente, truncada o con hash distinto se elimina junto con su registro local y se informa de que hace falta conexión para recuperarla. La transferencia binaria utiliza el endpoint autenticado confirmado. Como el DTO todavía omite resource_id y sha256, la asociación de archivos a canciones queda pendiente; las descargas se ofrecen por trabajo. En la primera descarga se calcula y almacena un SHA-256 local para detectar alteraciones posteriores, pero la comprobación frente al original del servidor requiere que el host exponga su checksum.
