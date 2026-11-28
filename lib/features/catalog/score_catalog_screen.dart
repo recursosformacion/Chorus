@@ -332,7 +332,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                   ),
                 const SizedBox(height: 18),
                 const Text(
-                  'La ficha se consulta desde OSAP. Para abrir o descargar el fichero en el visor móvil, Chorus debe ofrecer un endpoint binario autenticado. No se simula una descarga mientras ese contrato no exista.',
+                  'La ficha se consulta desde OSAP. La apertura y descarga del fichero se hace desde Chorus con autenticación; la app no construye URLs de OSAP ni de proveedores.',
                 ),
               ],
             ),

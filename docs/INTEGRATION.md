@@ -1,73 +1,242 @@
 # Integración móvil con Chorus host
 
-Documento basado en la lectura del repositorio recursosformacion/ai_chorus. El host es la autoridad para identidad, permisos, espacios, trabajos y materiales. La app móvil no replica esas reglas.
+Documento revisado contra el host el **2026-11-28**. El host es la autoridad para
+identidad, permisos, espacios, trabajos, materiales y pagos. La app móvil no replica esas
+reglas.
 
-## Endpoints identificados
+## Endpoints
 
 | Uso móvil | Método y ruta |
 |---|---|
-| Login | POST /api/v1/auth/login |
-| Perfil / validar sesión | GET /api/v1/auth/me |
-| Logout | POST /api/v1/auth/logout |
-| Refresh web | POST /api/v1/auth/refresh |
-| Listar espacios | GET /api/v1/spaces |
-| Trabajos de un espacio | GET /api/v1/spaces/{space_id}/preparation-works |
-| Canciones/items | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items |
-| Archivos del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files |
-| Descargar archivo del trabajo | GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download |
-| Buscar en catálogo OSAP | POST /api/v1/catalog/searches |
-| Consultar búsqueda | GET /api/v1/catalog/searches/{search_id} |
-| Consultar ficha de recurso OSAP | GET /api/v1/catalog/representations/{representation_id} |
+| Login web/PWA | `POST /api/v1/auth/login` |
+| Login nativo | `POST /api/v1/auth/native/login` |
+| Refresh nativo | `POST /api/v1/auth/native/refresh` |
+| Logout nativo | `POST /api/v1/auth/native/logout` |
+| Perfil / validar sesión | `GET /api/v1/auth/me` |
+| Logout web | `POST /api/v1/auth/logout` |
+| Refresh web | `POST /api/v1/auth/refresh` (cookie HttpOnly `chorus_refresh`) |
+| Listar espacios | `GET /api/v1/spaces` |
+| Agenda (grupos, eventos, perfil musical) | `GET /api/v1/agenda` |
+| Trabajos de un espacio | `GET /api/v1/spaces/{space_id}/preparation-works` |
+| Canciones/items | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/items` |
+| Archivos del trabajo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files` |
+| Descargar archivo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download` |
+| Abrir/streaming de archivo | `GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/view` |
+| Buscar en catálogo OSAP | `POST /api/v1/catalog/searches` |
+| Consultar búsqueda | `GET /api/v1/catalog/searches/{search_id}` |
+| Consultar ficha de recurso OSAP | `GET /api/v1/catalog/representations/{representation_id}` |
+| Directorio de grupos | `GET /api/v1/groups/directory` |
+| Solicitar acceso / unirse | `POST /api/v1/groups/join` |
+| Mi voz/sección en un grupo | `PATCH /api/v1/groups/{group_id}/members/@me` |
+| Solicitudes pendientes (gestor) | `GET /api/v1/groups/{group_id}/join-requests` |
+| Aprobar/rechazar solicitud (gestor) | `POST /api/v1/groups/{group_id}/join-requests/{user_sub}/approve|reject` |
 
-Las rutas de catálogo están implementadas como proxy del host Chorus a OSAP. El cliente móvil envía {query, limit, page}, recibe el identificador search_id o request_id y consulta el resultado mientras el estado sea queued, pending, processing o running. Los estados done/completed finalizan la búsqueda y error se presenta como fallo. El parser admite el sobre success/data y distintas convenciones de paginación (total/total_count, limit/page_size/pageSize, total_pages/totalPages), sin inventar resultados cuando faltan datos. Los IDs de OSAP se tratan como referencias opacas; el término representation es el nombre del contrato actual de OSAP y no altera el modelo conceptual V6 Work → Resource → File.
-
-Las rutas deben volver a comprobarse contra el host antes de una publicación móvil. La tabla refleja las rutas identificadas en el código consultado, no una garantía de que estén habilitadas en producción para clientes nativos.
+Existen variantes históricas por grupo (`/api/v1/groups/{group_id}/preparation-works/...`)
+que el host mantiene por compatibilidad. Para clientes nuevos, usar siempre las rutas por
+`space_id`.
 
 ## Identidad y sesión móvil
 
-El login host devuelve access_token; las llamadas protegidas usan Authorization: Bearer. La PWA anterior utiliza POST /api/v1/auth/refresh con cookie HttpOnly chorus_refresh. No se ha identificado un contrato de refresh nativo basado en token.
+Los clientes nativos usan los endpoints `native` y **no** dependen de cookies:
 
-La implementación Flutter almacena el access token en el almacenamiento seguro del sistema. Hasta que el host documente un mecanismo de renovación para clientes nativos, si el token caduca habrá que iniciar sesión de nuevo. No se guarda la contraseña ni se simula un refresh inexistente. No se modifica el backend desde este repositorio.
+- `POST /api/v1/auth/native/login` → `access_token`, `refresh_token`, `user_id`, `roles`,
+  `email_verified`, `onboarding` y `onboarding_url`. No establece cookies.
+- `POST /api/v1/auth/native/refresh` con `{ "refresh_token": "..." }` → nuevos
+  `access_token` y `refresh_token` (rotación). Si el refresh no es válido, `401`.
+- `POST /api/v1/auth/native/logout` con `Authorization: Bearer` revoca la sesión de acceso.
+  El cliente debe borrar sus tokens locales.
 
-Pendiente de acordar con el host:
-- mecanismo de refresh/revocación para Android e iOS;
-- política de expiración del access token;
-- logout e invalidación de sesión en todos los dispositivos;
-- futuro login OIDC/social mediante App Links / Universal Links si se requiere.
+El `access_token` y el `refresh_token` se guardan en almacenamiento seguro. La app renueva
+automáticamente al recibir `401` y reintenta una vez. El login web sigue usando cookies
+HttpOnly (`chorus_access`, `chorus_refresh`) y no debe usarse desde clientes nativos.
 
-## Contratos de datos pendientes
+La pantalla de alta es **solo de osap-auth**. Chorus no la replica: cuando
+`onboarding.required` sea `true`, la app debe abrir `onboarding_url` en el navegador
+externo. Al terminar, el usuario vuelve a iniciar sesión; ya no habrá onboarding pendiente.
 
-1. Spaces: confirmar DTO exacto (el cliente usa provisionalmente id, name, space_type).
-2. Preparation works: confirmar DTO y campos de presentación.
-3. Items: confirmar identidad del item, work_id, resource_id y título estable.
-4. Files: el DTO actual devuelve id (referencia preparation_work_files), file_id (identificador canónico de File), purpose, name, original_name, display_name, mime_type, size_bytes y part_label. No devuelve resource_id ni sha256, aunque este último sí se selecciona en la consulta SQL previa al DTO.
-5. Descarga de archivos de Chorus: confirmada la ruta GET /api/v1/spaces/{space_id}/preparation-works/{work_id}/files/{file_id}/download. Requiere Authorization: Bearer y revalida el acceso al espacio, trabajo y sección del archivo. Devuelve binario con MIME y Content-Disposition. Se debe usar file_id, nunca id. La implementación actual no ofrece Range/resume.
+## Contratos de datos
 
-### Bloqueo canción → archivo
+### Space
 
-Los items identifican un Resource concreto, pero el DTO de archivos no devuelve la relación con ese Resource. La app no debe presentar todos los archivos del trabajo como si pertenecieran a cada canción.
+```json
+{
+  "id": "string",
+  "space_type": "personal|group|project",
+  "owner_sub": "string|null",
+  "group_id": "string|null",
+  "name": "string",
+  "description": "string|null",
+  "created_at": "ISO-8601",
+  "updated_at": "ISO-8601",
+  "my_voice_label": "string|null",
+  "my_voice_code": "string|null",
+  "my_section_id": "string|null",
+  "my_is_section_leader": true
+}
+```
 
-Cambios contractuales aún necesarios en el host: incluir resource_id en cada DTO de archivo y exponer sha256. La consulta SQL de listado ya une files con resources y selecciona sha256, pero el DTO final omite ambos campos. Mientras no exista resource_id, la app permite descargar archivos a nivel de trabajo, pero no atribuirlos individualmente a una canción. No se debe inferir esa relación mediante part_label o nombre.
+Cada grupo del que el usuario es miembro expone automáticamente su espacio
+`space_type="group"` en `GET /api/v1/spaces`; no hay que crear un proyecto por grupo. Las
+obras cuelgan de ese espacio. `my_voice_*`, `my_section_id` y `my_is_section_leader` se
+rellenan para espacios de grupo; en personales/proyectos privados son `null`/`false`.
+
+### Preparation work
+
+```json
+{
+  "id": "string",
+  "space_id": "string",
+  "title": "string",
+  "composer": "string|null",
+  "folder_path": "string|null",
+  "status": "string",
+  "destination_type": "string",
+  "event_name": "string|null",
+  "event_date": "string|null",
+  "notes": "string|null",
+  "created_by": "string",
+  "created_at": "ISO-8601",
+  "updated_at": "ISO-8601"
+}
+```
+
+### Item (canción/recurso del trabajo)
+
+```json
+{
+  "id": "string",
+  "preparation_work_id": "string",
+  "work_id": "string|null",
+  "resource_id": "string|null",
+  "voice_label": "string|null",
+  "instrument": "string|null",
+  "custom_title": "string|null",
+  "sort_order": 0,
+  "status": "string",
+  "notes": "string|null",
+  "created_at": "ISO-8601",
+  "updated_at": "ISO-8601"
+}
+```
+
+### File
+
+```json
+{
+  "id": "string",
+  "preparation_work_id": "string|null",
+  "file_id": "string",
+  "resource_id": "string|null",
+  "work_id": "string|null",
+  "name": "string",
+  "original_name": "string|null",
+  "display_name": "string|null",
+  "mime_type": "string",
+  "size_bytes": 12345,
+  "sha256": "hex|null",
+  "part_label": "string|null",
+  "purpose": "score|part|midi|audio|video|reference|other",
+  "sort_order": 0,
+  "created_at": "ISO-8601"
+}
+```
+
+Los DTO de archivo incluyen `resource_id`, `work_id` y `sha256`, por lo que la app puede
+asociar cada archivo con su canción/recurso y verificar la descarga. No se debe mostrar un
+archivo como perteneciente a una canción si su `resource_id` no coincide.
+
+## Descarga y visor
+
+- `.../files/{file_id}/download` devuelve el binario con `Content-Disposition: attachment`.
+- `.../files/{file_id}/view` sirve en línea y admite `Range` (`Accept-Ranges: bytes`,
+  `Content-Range`), necesario para audio/vídeo.
+- Ambas rutas exigen `Authorization: Bearer` y revalidan permisos y restricción de sección
+  en el momento de la descarga. La app no debe construir URLs de OSAP ni de proveedores.
+- El host filtra los archivos por grupo/sección del recurso; un archivo restringido a otra
+  sección no aparece en la lista.
+- La app móvil implementa la descarga en `FileDownloadService` con
+  `.../files/{file_id}/download`, streaming a disco y verificación de tamaño/SHA-256.
+
+## Permisos relevantes
+
+- **Gestor / director musical:** crean, editan y quitan obras de preparación.
+- **Jefe/a de sección:** crea, edita y quita obras y sus archivos/ítems. Es un rol musical
+  del catálogo existente; el host lo expone y lo aplica en servidor.
+- **Miembro:** consulta y trabaja; no modifica la preparación.
+- Las restricciones de sección se revalidan en cada lectura/descarga.
+
+## Membresía, voz e instrumento
+
+- `GET /api/v1/groups/directory` devuelve `id`, `name`, `kind`, `joined`, `pending` y
+  `sections[{id,name}]`.
+- `POST /api/v1/groups/join` acepta `group_id`, `code` (opcional), `section_id`,
+  `voice_label`. Con código válido el alta es inmediata; sin código queda `pending` y el
+  gestor debe aprobarla.
+- `PATCH /api/v1/groups/{group_id}/members/@me` actualiza `voice_label`, `voice_code` y
+  `section_id` del propio usuario. Se puede usar para preseleccionar su parte en el visor.
+- `GET /api/v1/agenda` incluye en cada grupo `my_voice_label`, `my_voice_code`,
+  `my_section_id`, `my_section_name`, `my_is_section_leader`, `my_join_method`,
+  `my_requested_at` y la lista `pending_requests`.
 
 ## Catálogo OSAP y visor
 
-El modo Trabajar con partituras permite buscar en el catálogo, ver los resultados agrupados por Work, consultar la ficha de cada recurso y recorrer páginas de resultados. La app muestra el progreso cuando OSAP devuelve `progress`, normaliza el sobre `success/data` y elimina recursos duplicados solo cuando existe un identificador estable (`id`, URL o referencia de recurso en metadata). La búsqueda envía `query`, `limit` y `page`; la paginación utiliza `total` y el tamaño de página devuelto por OSAP. La búsqueda y las fichas pasan por los endpoints de proxy de Chorus descritos arriba. Se han añadido pruebas unitarias del parser y de la deduplicación para evitar que cambios en la forma de respuesta rompan la selección.
+El modo Trabajar con partituras permite buscar en el catálogo, ver resultados agrupados por
+Work, consultar la ficha de cada recurso y recorrer páginas. La app normaliza el sobre
+`success/data`, elimina duplicados solo con identificador estable (`id`, URL o referencia de
+recurso) y muestra `progress`. La búsqueda envía `query`, `limit` y `page`; la paginación usa
+`total`.
 
-Límite actual de integración: el host expone la consulta de metadatos de un recurso, pero no expone un endpoint proxy binario para descargar/abrir ese recurso desde el cliente móvil. OSAP sí tiene una ruta de descarga interna documentada en el código del host, pero el móvil no debe llamarla directamente ni construir URLs de proveedor. Para completar el flujo de abrir una partitura en el visor común, el host debe ofrecer un endpoint autenticado de descarga por ID de recurso, con MIME, nombre de fichero, tamaño, checksum y soporte Range cuando sea posible. Hasta entonces, la app muestra la ficha, pero no simula que el fichero está abierto ni descargado.
-
-El flujo de creación de borradores Chorus (POST /api/v1/drafts y POST /api/v1/drafts/{id}/source) está destinado al editor MuseEncore y no se reutiliza como descarga general de lectura del catálogo.
+El host expone metadatos y descarga autenticada de archivos de Chorus. La descarga directa
+de recursos OSAP sigue siendo responsabilidad del proxy del host: la app móvil no debe
+llamar a OSAP ni construir URLs de proveedor.
 
 ## Offline-first
 
 - SQLite conserva espacios, trabajos, items, metadatos de archivos y posiciones de lectura.
-- Los binarios se guardan en el directorio privado de la app y se indexan en SQLite, con metadatos de nombre, espacio, trabajo y propósito.
-- La pantalla de almacenamiento agrupa las copias por trabajo, permite borrar un archivo o todas las copias de un trabajo, y depura referencias a ficheros que ya no existen. Eliminar copias nunca modifica el servidor.
-- Antes de abrir una copia local, el cliente comprueba su existencia y contrasta `size_bytes` y `sha256` cuando están disponibles (hash SHA-256 calculado en streaming). Si no coincide, elimina la copia local y su registro para no presentar contenido corrupto como válido.
-- La pantalla de descarga permite seleccionar todos los archivos del trabajo o una selección parcial. La app usa el endpoint autenticado confirmado, guarda cada binario en el directorio privado del dispositivo y registra su copia en SQLite. Verifica tamaño y SHA-256 cuando el host los proporciona. El endpoint actual no soporta Range/resume; si se interrumpe una descarga, se descarta el temporal y se puede repetir desde el principio. Eliminar una copia local nunca elimina el material del servidor.
-- En la primera versión, las operaciones de gestión que modifican datos compartidos requieren conexión.
-- Los permisos revocados solo se pueden conocer al reconectar. El contenido offline se autorizó en el momento de la descarga.
-- En iOS no se presupone descarga fiable en segundo plano; la descarga inicial se realiza en primer plano.
+- Los binarios se guardan en el directorio privado de la app y se indexan en SQLite.
+- La descarga binaria está implementada en `FileDownloadService`; se guarda `sha256` y se
+  verifica tamaño/checksum.
+- Eliminar una copia local nunca elimina el material del servidor.
+- Las operaciones de gestión que modifican datos compartidos requieren conexión.
+- Los permisos revocados solo se conocen al reconectar; el contenido offline se autorizó en
+  el momento de la descarga.
+- En iOS no se presupone descarga fiable en segundo plano; la inicial se hace en primer
+  plano.
+
+## Necesidades detectadas y resueltas (2026-11-28)
+
+- **Autenticación nativa:** la app guardaba solo `access_token` y caducaba a los 15 min.
+  Ahora usa `native/login` y `native/refresh`, guarda el refresh token en
+  `flutter_secure_storage` y reintenta una vez tras un `401`.
+- **Onboarding:** la app lanzaba un error genérico. Ahora muestra el aviso y abre
+  `onboarding_url` en el navegador externo; al volver, el usuario inicia sesión de nuevo.
+- **Descarga real:** `FileDownloadService` descarga por
+  `/api/v1/spaces/{space}/preparation-works/{work}/files/{file}/download`, con streaming,
+  progreso y verificación de integridad.
+- **Ficha de recurso OSAP:** el texto que decía que Chorus no tenía endpoint binario estaba
+  obsoleto; se ha corregido.
+- **Permisos:** la jefatura de sección ya puede crear/editar/quitar preparación; la app no
+  replica esa regla, usa los DTOs y deja que el host autorice.
+
+Pendiente en la app, no bloqueante para el host:
+
+- UI de unirse a grupo / solicitar acceso y editar voz/sección propia.
+- Push notifications de nuevas obras o eventos.
+- Política de conflicto offline si se habilitan ediciones de gestión sin conexión.
 
 ## Prototipo anterior
 
-Los archivos index.html, mobile.js, mobile.css, manifest.webmanifest y sw.js corresponden al prototipo PWA inicial. Se conservan como referencia de flujo y diseño, pero la aplicación objetivo es Flutter.
+Los archivos `index.html`, `mobile.js`, `mobile.css`, `manifest.webmanifest` y `sw.js`
+corresponden al prototipo PWA inicial. Se conservan como referencia de flujo y diseño, pero
+la aplicación objetivo es Flutter.
+
+## Checklist de integración
+
+- [x] DTO de archivo con `resource_id`, `work_id` y `sha256`.
+- [x] Endpoints `download`/`view` con Range y autorización revalidada.
+- [x] Espacios de grupo automáticos en `GET /api/v1/spaces`.
+- [x] Voz/sección/jefatura de sección expuestas al cliente y usadas por la app.
+- [x] Refresh token nativo en JSON (login nativo + refresh + revocación de acceso).
+- [x] Onboarding delegado a osap-auth con `onboarding_url`.
+- [ ] Contrato de push notifications (si se necesita aviso de nueva obra/evento).
+- [ ] Política de conflicto offline para ediciones de gestión (hoy requieren conexión).
