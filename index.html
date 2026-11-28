@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183c35">
+  <meta name="description" content="Chorus móvil: partituras, repertorio y preparación de conciertos, también sin conexión.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./mobile.css">
+  <title>Chorus móvil</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#" id="home-link" aria-label="Inicio de Chorus"><span class="brand-mark">C</span><span>chorus</span><small>móvil</small></a>
+    <div class="header-actions">
+      <span id="connection-state" class="connection-state" aria-live="polite"><i></i> Comprobando</span>
+      <button id="downloads-button" class="icon-button" type="button" aria-label="Descargas" title="Descargas">↓</button>
+    </div>
+  </header>
+
+  <main id="app" class="app-main">
+    <section id="home-screen" class="screen active">
+      <div class="welcome">
+        <p class="eyebrow">TU MÚSICA, SIEMPRE CONTIGO</p>
+        <h1>¿Qué quieres<br class="mobile-break"> hacer hoy?</h1>
+        <p class="muted">Elige cómo quieres trabajar. Tus materiales descargados estarán disponibles aunque no tengas conexión.</p>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-card score-mode" data-mode="scores" type="button">
+          <span class="mode-icon" aria-hidden="true">♫</span>
+          <span class="mode-title">Trabajar con partituras</span>
+          <span class="mode-description">Busca obras y consulta sus partituras y recursos.</span>
+          <span class="mode-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="mode-card concert-mode" data-mode="concerts" type="button">
+          <span class="mode-icon" aria-hidden="true">▤</span>
+          <span class="mode-title">Preparar conciertos</span>
+          <span class="mode-description">Entra en un espacio, elige un trabajo y abre sus canciones.</span>
+          <span class="mode-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+      <section class="offline-summary">
+        <div><span class="summary-icon">↓</span><div><strong>Tu biblioteca sin conexión</strong><p id="offline-summary-text">Consulta aquí los trabajos guardados en este dispositivo.</p></div></div>
+        <button class="text-button" id="view-downloads" type="button">Ver descargas →</button>
+      </section>
+    </section>
+
+    <section id="spaces-screen" class="screen">
+      <div class="screen-heading">
+        <button class="back-button" data-back="home" type="button">← Inicio</button>
+        <p class="eyebrow">PREPARAR CONCIERTOS</p>
+        <h1>Selecciona un espacio</h1>
+        <p class="muted">Primero elige tu espacio personal, grupo o proyecto. Después verás sus trabajos.</p>
+      </div>
+      <div id="spaces-list" class="list-stack"><div class="loading-state">Cargando espacios…</div></div>
+      <p id="spaces-message" class="status-message" role="status"></p>
+    </section>
+
+    <section id="works-screen" class="screen">
+      <div class="screen-heading">
+        <button class="back-button" data-back="spaces" type="button">← Espacios</button>
+        <p class="eyebrow" id="selected-space-label">ESPACIO</p>
+        <h1 id="works-title">Trabajos</h1>
+        <p class="muted">Selecciona el trabajo que vas a preparar.</p>
+      </div>
+      <div id="works-list" class="list-stack"><div class="loading-state">Selecciona un espacio.</div></div>
+      <p id="works-message" class="status-message" role="status"></p>
+    </section>
+
+    <section id="songs-screen" class="screen">
+      <div class="screen-heading">
+        <button class="back-button" data-back="works" type="button">← Trabajos</button>
+        <p class="eyebrow">TRABAJO DE PREPARACIÓN</p>
+        <h1 id="selected-work-title">Canciones</h1>
+        <p class="muted">Elige una canción para abrir su material.</p>
+      </div>
+      <div id="songs-list" class="list-stack"></div>
+      <p id="songs-message" class="status-message" role="status"></p>
+    </section>
+
+    <section id="viewer-screen" class="screen viewer-screen">
+      <div class="viewer-toolbar">
+        <button class="back-button" data-back="songs" type="button">← Canciones</button>
+        <div class="viewer-title"><strong id="viewer-work-title">Visor</strong><span id="viewer-song-title"></span></div>
+        <button id="viewer-fullscreen" class="icon-button" type="button" aria-label="Pantalla completa">⛶</button>
+      </div>
+      <nav id="file-switcher" class="file-switcher" aria-label="Archivos de la canción"></nav>
+      <div id="viewer-content" class="viewer-content">
+        <div class="viewer-empty"><span>♫</span><p>Selecciona una partitura, audio o vídeo.</p></div>
+      </div>
+      <div class="viewer-footer">
+        <button id="previous-song" type="button" class="viewer-nav-button">← Anterior</button>
+        <span id="viewer-position">—</span>
+        <button id="next-song" type="button" class="viewer-nav-button">Siguiente →</button>
+      </div>
+    </section>
+
+    <section id="downloads-screen" class="screen">
+      <div class="screen-heading">
+        <button class="back-button" data-back="home" type="button">← Inicio</button>
+        <p class="eyebrow">MODO SIN CONEXIÓN</p>
+        <h1>Mis descargas</h1>
+        <p class="muted">Los trabajos que guardes aquí estarán disponibles durante los ensayos sin Wi-Fi.</p>
+      </div>
+      <div class="storage-card"><div><strong>Almacenamiento utilizado</strong><span id="storage-used">Calculando…</span></div><div class="storage-track"><span id="storage-bar"></span></div></div>
+      <div id="downloads-list" class="list-stack"></div>
+      <p id="downloads-message" class="status-message" role="status"></p>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button class="bottom-nav-item active" data-nav="home" type="button"><span>⌂</span>Inicio</button>
+    <button class="bottom-nav-item" data-nav="downloads" type="button"><span>↓</span>Descargas</button>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./mobile.js" defer></script>
+</body>
+</html>
