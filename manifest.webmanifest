@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Chorus móvil",
+  "short_name": "Chorus",
+  "description": "Partituras y preparación de conciertos, también sin conexión.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f2",
+  "theme_color": "#183c35",
+  "icons": []
+}
