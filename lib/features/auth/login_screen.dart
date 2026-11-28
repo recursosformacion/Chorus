@@ -5,7 +5,7 @@ import '../../core/storage/session_store.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.api, required this.onLogin});
   final ChorusApi api;
-  final VoidCallback onLogin;
+  final ValueChanged<String> onLogin;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -26,7 +26,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (data is! Map || data['access_token'] is! String) throw const ChorusApiException('La respuesta de acceso no contiene access_token.');
       if (data['onboarding'] is Map && data['onboarding']['required'] == true) throw const ChorusApiException('Debes completar el alta de tu cuenta antes de usar Chorus.');
       await _session.saveAccessToken(data['access_token'] as String);
-      if (mounted) widget.onLogin();
+      final profile = await widget.api.get('/api/v1/auth/me');
+      final user = profile is Map && profile['user'] is Map ? profile['user'] as Map : profile is Map ? profile : <String, dynamic>{};
+      final userKey = (user['id'] ?? user['user_id'] ?? user['sub'] ?? _email.text.trim().toLowerCase()).toString();
+      await _session.saveUserKey(userKey);
+      if (mounted) widget.onLogin(userKey);
     } on ChorusApiException catch (e) { if (mounted) setState(() => _error = e.message); }
     catch (_) { if (mounted) setState(() => _error = 'No se ha podido conectar con Chorus.'); }
     finally { if (mounted) setState(() => _busy = false); }
