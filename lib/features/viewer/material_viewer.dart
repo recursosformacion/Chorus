@@ -125,7 +125,7 @@ class _MaterialViewerState extends State<MaterialViewer> {
           VideoPlayer(_videoController!),
           IconButton.filledTonal(
             iconSize: 44,
-            onPressed: () => setState(() => _videoController!.value.isPlaying ? _videoController!.pause() : _videoController!.play()),
+            onPressed: () { if (_videoController!.value.isPlaying) { _videoController!.pause(); } else { _videoController!.play(); } setState(() {}); },
             icon: Icon(_videoController!.value.isPlaying ? Icons.pause : Icons.play_arrow),
           ),
         ]),
