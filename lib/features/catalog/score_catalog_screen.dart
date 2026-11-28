@@ -34,7 +34,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
     var data = CatalogSearchPayload.unwrap(response);
     var result = CatalogSearchPayload.asMap(data);
     final searchId = (result['search_id'] ?? result['request_id'])?.toString();
-    final status = result['status']?.toString()?.toLowerCase();
+    final status = result['status'] == null ? null : result['status'].toString().toLowerCase();
     const activeStatuses = {'queued', 'pending', 'processing', 'running'};
     const completedStatuses = {'done', 'complete', 'completed'};
 
@@ -55,7 +55,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
       );
       data = CatalogSearchPayload.unwrap(response);
       result = CatalogSearchPayload.asMap(data);
-      final currentStatus = result['status']?.toString()?.toLowerCase();
+      final currentStatus = result['status'] == null ? null : result['status'].toString().toLowerCase();
       final rawProgress = result['progress'];
       onProgress(rawProgress is num
           ? rawProgress.toDouble().clamp(0, 100).toDouble()
@@ -347,7 +347,7 @@ class _ScoreCatalogScreenState extends State<ScoreCatalogScreen> {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                         itemCount: results.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final item = results[index];
                           final work = CatalogSearchPayload.asMap(item['work']).isNotEmpty
