@@ -17,25 +17,6 @@ class FileDownloadService {
       final path = existing['local_path'] as String;
       if (await File(path).exists()) return path;
     }
-    final response = await api.getBytes('/api/v1/spaces/$spaceId/preparation-works/$workId/files/$id/download');
-    final root = await getApplicationDocumentsDirectory();
-    final folder = Directory(p.join(root.path, 'chorus', 'materials', workId));
-    await folder.create(recursive: true);
-    final displayName = (file['original_name'] ?? file['name'] ?? file['display_name'] ?? 'material_$id').toString();
-    final safeName = p.basename(displayName).replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final extension = p.extension(safeName);
-    final target = p.join(folder.path, '$id${extension.isEmpty ? '' : extension}');
-    final output = File(target);
-    await output.writeAsBytes(response.bodyBytes, flush: true);
-    await database.saveDownload(
-      fileId: id,
-      spaceId: spaceId,
-      workId: workId,
-      localPath: target,
-      mimeType: response.headers['content-type'] ?? file['mime_type']?.toString(),
-      sizeBytes: response.bodyBytes.length,
-      checksum: file['sha256']?.toString(),
-    );
-    return output.path;
+    throw const ChorusApiException('La ruta de descarga autenticada todavía debe confirmarse con la API de Chorus. No se inventa una ruta de descarga.');
   }
 }
