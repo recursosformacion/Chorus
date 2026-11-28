@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:video_player/video_player.dart';
+import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../core/network/chorus_api.dart';
 import '../../core/storage/file_download_service.dart';
 import '../../core/storage/local_database.dart';
@@ -40,6 +42,9 @@ class _MaterialViewerState extends State<MaterialViewer> {
   VideoPlayerController? _videoController;
   bool _loading = true;
   bool _busy = false;
+  bool _keepScreenOn = false;
+  bool _orientationLocked = false;
+  bool _immersive = false;
   String? _message;
 
   @override
@@ -99,8 +104,42 @@ class _MaterialViewerState extends State<MaterialViewer> {
     _pdfController = null;
   }
 
+  Future<void> _toggleKeepScreenOn() async {
+    final next = !_keepScreenOn;
+    setState(() => _keepScreenOn = next);
+    if (next) {
+      await WakelockPlus.enable();
+    } else {
+      await WakelockPlus.disable();
+    }
+  }
+
+  Future<void> _toggleOrientationLock() async {
+    if (_orientationLocked) {
+      await SystemChrome.setPreferredOrientations(const []);
+      if (mounted) setState(() => _orientationLocked = false);
+      return;
+    }
+    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    await SystemChrome.setPreferredOrientations(landscape
+        ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+        : const [DeviceOrientation.portraitUp]);
+    if (mounted) setState(() => _orientationLocked = true);
+  }
+
+  Future<void> _toggleImmersive() async {
+    final next = !_immersive;
+    await SystemChrome.setEnabledSystemUIMode(
+      next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
+    if (mounted) setState(() => _immersive = next);
+  }
+
   @override
   void dispose() {
+    WakelockPlus.disable();
+    SystemChrome.setPreferredOrientations(const []);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _audio.dispose();
     _videoController?.dispose();
     _pdfController?.dispose();
@@ -257,13 +296,17 @@ class _MaterialViewerState extends State<MaterialViewer> {
   Widget build(BuildContext context) {
     final title = _song['custom_title'] ?? _song['title'] ?? _song['work_title'] ?? 'Obra';
     return Scaffold(
-      appBar: AppBar(
+      appBar: _immersive ? null : AppBar(
         title: Text(title.toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(tooltip: 'Canción anterior', onPressed: _songIndex > 0 && !_busy ? () => _changeSong(_songIndex - 1) : null, icon: const Icon(Icons.skip_previous)),
+          IconButton(tooltip: 'Mantener pantalla encendida', onPressed: _toggleKeepScreenOn, icon: Icon(_keepScreenOn ? Icons.light_mode : Icons.light_mode_outlined)),
+          IconButton(tooltip: 'Bloquear orientación', onPressed: _toggleOrientationLock, icon: Icon(_orientationLocked ? Icons.screen_lock_rotation : Icons.screen_rotation)),
+          IconButton(tooltip: 'Ocultar interfaz', onPressed: _toggleImmersive, icon: const Icon(Icons.fullscreen)),
           IconButton(tooltip: 'Canción siguiente', onPressed: _songIndex < widget.songs.length - 1 && !_busy ? () => _changeSong(_songIndex + 1) : null, icon: const Icon(Icons.skip_next)),
         ],
       ),
+      floatingActionButton: _immersive ? FloatingActionButton.small(onPressed: _toggleImmersive, tooltip: 'Mostrar interfaz', child: const Icon(Icons.fullscreen_exit)) : null,
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 850;
         if (wide) {
