@@ -1,0 +1,38 @@
+# Chorus Mobile — arquitectura Flutter
+
+## Decisión
+
+La aplicación móvil se desarrolla en Flutter para Android e iOS. El prototipo PWA existente (`index.html`, `mobile.js`, `mobile.css`, `sw.js`) se conserva como referencia funcional; no forma parte del runtime Flutter.
+
+## Límites
+
+- `recursosformacion/Chorus`: cliente móvil Flutter.
+- `recursosformacion/ai_chorus`: host, API, identidad, permisos, espacios, trabajos y materiales.
+- No se duplican reglas de negocio, tablas ni migraciones del host.
+
+## Capas
+
+- `features/auth`: acceso del usuario.
+- `features/home`: selector de modos.
+- `features/concerts`: flujo espacio → trabajo → canción.
+- `features/viewer`: visor común PDF/audio/vídeo.
+- `core/network`: cliente HTTP autenticado.
+- `core/storage`: SQLite, sesión segura y futura gestión de archivos descargados.
+
+## Offline-first
+
+SQLite conserva metadatos y posición de lectura. Los binarios se guardarán en el directorio privado de la aplicación y se indexarán en SQLite. Las descargas serán explícitas por trabajo. En esta primera versión, las operaciones de gestión que cambian datos compartidos requieren conexión.
+
+## Sesión móvil: contrato pendiente
+
+El login host devuelve `access_token`. El refresh actual descrito por el cliente web depende de cookie HttpOnly (`chorus_refresh`); no hay un contrato nativo de refresh confirmado. La app almacena el access token en almacenamiento seguro del sistema. Hasta que el host documente un refresh compatible con clientes nativos, al caducar será necesario iniciar sesión de nuevo. No se simula un refresh inexistente ni se cambia el backend desde este repositorio.
+
+## Relación canción → archivo pendiente
+
+El DTO actual de archivos no incluye `resource_id`, mientras que los items sí identifican el Resource. Por seguridad, el visor no atribuye todos los archivos del trabajo a cada canción. El host debe proporcionar `resource_id` (y preferiblemente `work_id`) en el DTO de archivos.
+
+## Configuración
+
+`flutter run --dart-define=CHORUS_API_BASE_URL=https://host-de-chorus`
+
+La URL por defecto usa el origen actual, útil para pruebas web; para Android/iOS debe indicarse explícitamente.
