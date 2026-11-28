@@ -41,3 +41,8 @@ La URL por defecto usa el origen actual, útil para pruebas web; para Android/iO
 ## Visor adaptable
 
 El visor es común a ambos modos de entrada. En pantallas amplias (tablet y móvil apaisado) muestra una columna lateral con las canciones del trabajo y el visor multimedia en el panel principal. En pantallas estrechas mantiene el visor a pantalla completa y ofrece controles de canción anterior/siguiente en la barra superior. El selector horizontal de materiales permite alternar entre los archivos asociados al Resource actual. La posición de página PDF se guarda por cuenta, Resource y archivo.
+
+
+### Sesión del catálogo OSAP
+
+La búsqueda más reciente se conserva en SQLite local por usuario mediante la caché `catalog.search.session`: criterio, resultados de la página, total y paginación. Al volver a abrir «Trabajar con partituras», la pantalla restaura esa sesión sin repetir la consulta. Una nueva búsqueda sustituye la sesión anterior. Los datos se tratan como caché: el servidor OSAP sigue siendo la fuente de verdad y la ficha completa se vuelve a consultar al seleccionarse un recurso. La expansión de obras se conserva en memoria mientras vive el proceso; no se considera estado persistente.
