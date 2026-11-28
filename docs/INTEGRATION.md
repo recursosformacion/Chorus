@@ -29,10 +29,10 @@ Por tanto, el prototipo no guarda credenciales ni inventa un mecanismo de autent
 Antes de activar descarga y visor:
 1. DTO exacto de `spaces` (se asume `id`, `name`, `space_type`; confirmar).
 2. DTO de preparation works (se usan provisionalmente `id`, `title`, `composer`, `event_name`, `event_date`, `status`).
-3. DTO de items: debe devolver identidad del item, Work/Resource y un título de presentación estable; confirmar si incluye título de obra, compositor y etiquetas de voz/instrumento.
-4. DTO de files: confirmar identificador estable, nombre, propósito, MIME type, tamaño, checksum/ETag, versión y URL/endpoint de descarga.
+3. DTO de items: debe devolver identidad del item, `work_id`, `resource_id` y un título de presentación estable; confirmar si incluye título de obra, compositor y etiquetas de voz/instrumento.
+4. DTO de files: el código actual devuelve `id` (referencia), `file_id`, `purpose`, `name`, `original_name`, `display_name`, `mime_type`, `size_bytes`, `sha256` y `part_label`. No devuelve actualmente `resource_id`, por lo que el móvil no puede asociar con seguridad cada File a la canción (Work/Resource) seleccionada. Solicitud al host: incluir `resource_id` y, preferiblemente, `work_id` en el DTO de archivos. No se debe usar `part_label` como sustituto de esa relación.
 5. Confirmar si los archivos se autorizan siempre mediante la ruta anidada del trabajo o si existen archivos por canción/item.
-6. Confirmar límites y soporte de Range/resume para ficheros grandes.
+6. Confirmar límites y soporte de Range/resume para ficheros grandes.\n\n### Bloqueo de asociación canción → archivos\n\nLa ruta de archivos está actualmente definida a nivel de trabajo de preparación, mientras que las canciones/items identifican un Resource concreto. El listado de archivos incluye metadatos de File y `part_label`, pero no el `resource_id` asociado. La app móvil no presenta todos los archivos del trabajo como si pertenecieran a cada canción. Hasta que el host exponga esa clave, el visor muestra la relación pendiente; la descarga completa del trabajo puede guardar los archivos del trabajo como conjunto.
 
 ## Capacidades requeridas para descarga offline
 
