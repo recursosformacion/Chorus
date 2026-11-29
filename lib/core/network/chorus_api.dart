@@ -73,7 +73,7 @@ class ChorusApi {
     if (refreshToken == null || refreshToken.isEmpty) return null;
     try {
       final response = await _client.post(
-        _uri('/api/v1/auth/refresh/native'),
+        _uri('/api/v1/auth/native/refresh'),
         headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
         body: jsonEncode({'refresh_token': refreshToken}),
       );
