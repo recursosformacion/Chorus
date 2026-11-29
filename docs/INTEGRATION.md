@@ -10,7 +10,7 @@ reglas.
 |---|---|
 | Login web/PWA | `POST /api/v1/auth/login` |
 | Login nativo | `POST /api/v1/auth/native/login` |
-| Refresh nativo | `POST /api/v1/auth/native/refresh` |
+| Refresh nativo | `POST /api/v1/auth/refresh/native` |
 | Logout nativo | `POST /api/v1/auth/native/logout` |
 | Perfil / validar sesión | `GET /api/v1/auth/me` |
 | Logout web | `POST /api/v1/auth/logout` |
@@ -41,7 +41,7 @@ Los clientes nativos usan los endpoints `native` y **no** dependen de cookies:
 
 - `POST /api/v1/auth/native/login` → `access_token`, `refresh_token`, `user_id`, `roles`,
   `email_verified`, `onboarding` y `onboarding_url`. No establece cookies.
-- `POST /api/v1/auth/native/refresh` con `{ "refresh_token": "..." }` → nuevos
+- `POST /api/v1/auth/refresh/native` con `{ "refresh_token": "..." }` → nuevos
   `access_token` y `refresh_token` (rotación). Si el refresh no es válido, `401`.
 - `POST /api/v1/auth/native/logout` con `Authorization: Bearer` revoca la sesión de acceso.
   El cliente debe borrar sus tokens locales.
@@ -111,6 +111,13 @@ rellenan para espacios de grupo; en personales/proyectos privados son `null`/`fa
   "voice_label": "string|null",
   "instrument": "string|null",
   "custom_title": "string|null",
+  "work_title": "string|null",
+  "composer": "string|null",
+  "resource_title": "string|null",
+  "resource_type": "string|null",
+  "version_label": "string|null",
+  "part_label": "string|null",
+  "display_title": "string|null",
   "sort_order": 0,
   "status": "string",
   "notes": "string|null",
@@ -126,6 +133,7 @@ rellenan para espacios de grupo; en personales/proyectos privados son `null`/`fa
   "id": "string",
   "preparation_work_id": "string|null",
   "file_id": "string",
+  "preparation_work_item_id": "string|null",
   "resource_id": "string|null",
   "work_id": "string|null",
   "name": "string",
@@ -141,21 +149,43 @@ rellenan para espacios de grupo; en personales/proyectos privados son `null`/`fa
 }
 ```
 
-Los DTO de archivo incluyen `resource_id`, `work_id` y `sha256`, por lo que la app puede
-asociar cada archivo con su canción/recurso y verificar la descarga. No se debe mostrar un
-archivo como perteneciente a una canción si su `resource_id` no coincide.
+Los DTO de archivo incluyen `preparation_work_item_id`, `resource_id`, `work_id` y
+`sha256`. La asociación explícita canción→archivo se hace mediante
+`preparation_work_item_id`: si es `null`, el archivo es general del trabajo; si contiene
+un ID, pertenece a ese item. No se debe deducir esa relación a partir del nombre,
+`part_label` ni de `resource_id`. El host valida que el item pertenezca al mismo trabajo.
 
 ## Descarga y visor
 
 - `.../files/{file_id}/download` devuelve el binario con `Content-Disposition: attachment`.
-- `.../files/{file_id}/view` sirve en línea y admite `Range` (`Accept-Ranges: bytes`,
-  `Content-Range`), necesario para audio/vídeo.
+- `.../files/{file_id}/view` sirve en línea y `.../download` también admite `Range`.
+  Respuestas: `200` completa, `206` parcial y `416` si el rango no es satisfacible.
+  Se devuelven `Accept-Ranges`, `Content-Range` y `Content-Length` cuando corresponde.
+- El proxy `/api/v1/catalog/representations/{representation_id}/download` reenvía
+  `Range` a OSAP y propaga `206`/`416` cuando el origen lo soporta.
 - Ambas rutas exigen `Authorization: Bearer` y revalidan permisos y restricción de sección
   en el momento de la descarga. La app no debe construir URLs de OSAP ni de proveedores.
 - El host filtra los archivos por grupo/sección del recurso; un archivo restringido a otra
   sección no aparece en la lista.
 - La app móvil implementa la descarga en `FileDownloadService` con
   `.../files/{file_id}/download`, streaming a disco y verificación de tamaño/SHA-256.
+
+ 
+## Errores HTTP relevantes
+
+| Código | Significado y tratamiento en el cliente |
+|---|---|
+| `400` | Petición inválida; incluye asociación de item que no pertenece al trabajo. |
+| `401` | Token ausente, inválido o caducado. Intentar refresh nativo una sola vez; si falla, solicitar nuevo login. |
+| `403` | Usuario sin permiso o acceso denegado por restricción de sección. No usar una copia cacheada para eludirlo cuando hay conexión. |
+| `404` | Espacio, trabajo, item, archivo o representación inexistente. |
+| `416` | Rango de bytes no satisfacible; reiniciar la lectura/descarga con un rango válido. |
+| `422` | DTO o parámetros no válidos. |
+| `502` | Proxy OSAP no disponible o respuesta upstream no binaria. |
+| `503` | Servicio dependiente no configurado/no disponible. |
+
+En las respuestas JSON el detalle del error puede venir en `detail` o `message`. En
+descargas binarias, no tratar una respuesta JSON/HTML como si fuese el fichero solicitado.
 
 ## Permisos relevantes
 
@@ -186,9 +216,11 @@ Work, consultar la ficha de cada recurso y recorrer páginas. La app normaliza e
 recurso) y muestra `progress`. La búsqueda envía `query`, `limit` y `page`; la paginación usa
 `total`.
 
-El host expone metadatos y descarga autenticada de archivos de Chorus. La descarga directa
-de recursos OSAP sigue siendo responsabilidad del proxy del host: la app móvil no debe
-llamar a OSAP ni construir URLs de proveedor.
+Para abrir o descargar una representación elegida en la búsqueda del catálogo, usar
+`GET /api/v1/catalog/representations/{representation_id}/download`. Es un proxy autenticado
+de Chorus a OSAP: reenvía el Bearer, entrega el binario en streaming y puede reenviar
+`Range`; no crea copias en Chorus ni expone rutas de almacenamiento. La app no debe llamar
+directamente a OSAP ni construir URLs de proveedor.
 
 ## Offline-first
 
@@ -206,7 +238,7 @@ llamar a OSAP ni construir URLs de proveedor.
 ## Necesidades detectadas y resueltas (2026-11-28)
 
 - **Autenticación nativa:** la app guardaba solo `access_token` y caducaba a los 15 min.
-  Ahora usa `native/login` y `native/refresh`, guarda el refresh token en
+  Ahora usa `native/login` y `refresh/native`, guarda el refresh token en
   `flutter_secure_storage` y reintenta una vez tras un `401`.
 - **Onboarding:** la app lanzaba un error genérico. Ahora muestra el aviso y abre
   `onboarding_url` en el navegador externo; al volver, el usuario inicia sesión de nuevo.
@@ -236,7 +268,7 @@ la aplicación objetivo es Flutter.
 - [x] Endpoints `download`/`view` con Range y autorización revalidada.
 - [x] Espacios de grupo automáticos en `GET /api/v1/spaces`.
 - [x] Voz/sección/jefatura de sección expuestas al cliente y usadas por la app.
-- [x] Refresh token nativo en JSON (login nativo + refresh + revocación de acceso).
+- [x] Refresh token nativo en JSON (`native/login`, `refresh/native` y `native/logout`).
 - [x] Onboarding delegado a osap-auth con `onboarding_url`.
 - [ ] Contrato de push notifications (si se necesita aviso de nueva obra/evento).
 - [ ] Política de conflicto offline para ediciones de gestión (hoy requieren conexión).
