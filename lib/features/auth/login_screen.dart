@@ -29,8 +29,12 @@ class _LoginScreenState extends State<LoginScreen> {
         throw const ChorusApiException('La respuesta de acceso no contiene los tokens necesarios.');
       }
       if (data['onboarding'] is Map && data['onboarding']['required'] == true) {
-        final url = (data['onboarding_url'] ?? 'https://auth.openmusicrepository.com/auth/onboarding').toString();
-        setState(() => _onboardingUrl = url);
+        final rawUrl = data['onboarding_url'];
+        final uri = rawUrl is String ? Uri.tryParse(rawUrl) : null;
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          throw const ChorusApiException('El servidor no ha proporcionado una URL de alta válida.');
+        }
+        setState(() => _onboardingUrl = uri.toString());
         return;
       }
       await _session.saveAccessToken(data['access_token'] as String);
