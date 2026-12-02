@@ -24,3 +24,7 @@ ios/.symlinks/
 # OS
 .DS_Store
 Thumbs.db
+
+# Kotlin/Gradle local logs
+android/.kotlin/
+

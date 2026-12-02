@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
+
+import '../config/app_config.dart';
 import '../storage/session_store.dart';
 
 class ChorusApiException implements Exception {
@@ -13,13 +16,23 @@ class ChorusApiException implements Exception {
 
 class ChorusApi {
   ChorusApi({required this.sessionStore, http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
   final SessionStore sessionStore;
   final http.Client _client;
-  static const _baseUrl = String.fromEnvironment('CHORUS_API_BASE_URL', defaultValue: '');
+
+  /// URLs de dev/prod centralizadas en `AppConfig`.
+  /// Dev USB: `--dart-define=APP_ENV=dev` + `adb reverse tcp:9600 tcp:9600`.
   Future<String?>? _refreshing;
 
-  Uri _uri(String path) => Uri.parse('${_baseUrl.isEmpty ? Uri.base.origin : _baseUrl}$path');
+  Uri _uri(String path) {
+    final base = AppConfig.apiBaseUrl;
+    if (base.isEmpty) {
+      throw const ChorusApiException(
+        'Servidor Chorus no configurado (APP_ENV o CHORUS_API_BASE_URL).',
+      );
+    }
+    return Uri.parse('${base.replaceAll(RegExp(r'/+$'), '')}$path');
+  }
 
   Future<Map<String, String>> _headers({bool authenticated = true}) async {
     if (!authenticated) return {'Accept': 'application/json'};
@@ -74,7 +87,10 @@ class ChorusApi {
     try {
       final response = await _client.post(
         _uri('/api/v1/auth/refresh/native'),
-        headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode({'refresh_token': refreshToken}),
       );
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
@@ -152,8 +168,12 @@ class ChorusApi {
     final response = await _send('GET', path);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       dynamic body;
-      try { body = jsonDecode(utf8.decode(response.bodyBytes)); } catch (_) {}
-      final message = body is Map ? (body['detail'] ?? 'Error ${response.statusCode}').toString() : 'No se ha podido descargar el archivo (${response.statusCode}).';
+      try {
+        body = jsonDecode(utf8.decode(response.bodyBytes));
+      } catch (_) {}
+      final message = body is Map
+          ? (body['detail'] ?? 'Error ${response.statusCode}').toString()
+          : 'No se ha podido descargar el archivo (${response.statusCode}).';
       throw ChorusApiException(message, statusCode: response.statusCode);
     }
     return response;
@@ -161,10 +181,20 @@ class ChorusApi {
 
   dynamic _decode(http.Response response) {
     dynamic body;
-    try { body = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes)); }
-    catch (_) { body = response.body; }
+    try {
+      body = response.body.isEmpty
+          ? null
+          : jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (_) {
+      body = response.body;
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = body is Map ? (body['detail'] ?? body['message'] ?? 'Error ${response.statusCode}').toString() : 'Error de comunicación (${response.statusCode}).';
+      final message = body is Map
+          ? (body['detail'] ??
+                    body['message'] ??
+                    'Error ${response.statusCode}')
+                .toString()
+          : 'Error de comunicación (${response.statusCode}).';
       throw ChorusApiException(message, statusCode: response.statusCode);
     }
     return body;

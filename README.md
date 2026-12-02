@@ -50,10 +50,36 @@ flutter analyze
 flutter test
 ```
 
-Para ejecutar indicando el host:
+Las URLs están centralizadas en `lib/core/config/app_config.dart`. No se debe
+asumir que el origen del navegador existe en una app nativa.
+
+| Entorno | `APP_ENV` | API Chorus | Alta |
+|---|---|---|---|
+| Producción (defecto) | `prod` | `https://chorus.openmusicrepository.com` | `https://auth.openmusicrepository.com/auth/onboarding` |
+| Desarrollo USB | `dev` | `http://127.0.0.1:9600` | `http://127.0.0.1:8200/auth/onboarding` |
+| Emulador Android | `dev-emulator` | `http://10.0.2.2:9600` | `http://10.0.2.2:8200/auth/onboarding` |
 
 ```sh
-flutter run --dart-define=CHORUS_API_BASE_URL=https://URL-DEL-HOST
+# Producción (no hace falta define)
+flutter build apk
+
+# Desarrollo en móvil físico por USB
+./scripts/run-android-dev.ps1
+
+# Emulador Android
+flutter run --dart-define=APP_ENV=dev-emulator
 ```
 
-La URL de API debe configurarse explícitamente en Android/iOS; no se debe asumir que el origen del navegador existe en una app nativa.
+El script de desarrollo ejecuta `adb reverse` para los puertos **9600** (API) y
+**8200** (auth/alta). Si usas un host o puerto distinto, se puede sobrescribir
+sin tocar código:
+
+```sh
+flutter run --dart-define=APP_ENV=dev \
+  --dart-define=CHORUS_API_BASE_URL=http://127.0.0.1:9700 \
+  --dart-define=CHORUS_ONBOARDING_URL=http://127.0.0.1:8200/auth/onboarding
+```
+
+En Android, solo el manifiesto de **debug** permite HTTP en claro; el build de
+producción exige HTTPS. Si se genera la plataforma iOS, habrá que añadir
+`NSAllowsLocalNetworking` para el desarrollo local.

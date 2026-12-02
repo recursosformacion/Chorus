@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Solo debug: permite HTTP en claro hacia el host Chorus de desarrollo. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
