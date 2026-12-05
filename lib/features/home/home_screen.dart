@@ -17,8 +17,9 @@ class HomeScreen extends StatelessWidget {
     body: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1000),
       child: LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 680 ? 2 : 1;
-        final cardWidth = columns == 2 ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
+        final availableWidth = (constraints.maxWidth - 40).clamp(0.0, double.infinity);
+        final columns = availableWidth >= 640 ? 2 : 1;
+        final cardWidth = columns == 2 ? (availableWidth - 14) / 2 : availableWidth;
         return ListView(padding: const EdgeInsets.all(20), children: [
           Text('¿Qué quieres hacer hoy?', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
